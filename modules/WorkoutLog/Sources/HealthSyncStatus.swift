@@ -123,6 +123,11 @@ public enum HealthSyncStatus {
                     "Sync interrupted",
                     "The last sync stopped before finishing. Nothing partial was saved; the next sync resumes from the last saved point."
                 )
+            case "health-authorization-needed":
+                result = (
+                    "Connect Apple Health",
+                    "Pulse has not asked for read access yet. Open Data health and tap Connect Apple Health."
+                )
             case "evidence-conflict":
                 result = (
                     "Record conflict",

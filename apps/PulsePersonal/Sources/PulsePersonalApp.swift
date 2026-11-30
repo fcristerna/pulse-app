@@ -22,8 +22,23 @@ enum PersonalRoute: Identifiable {
 }
 
 @MainActor
-private final class PersonalModel: ObservableObject {
+final class PersonalModel: ObservableObject {
     private(set) var journal: PersonalJournal?
+    // Apple Health
+    @Published var health: [HealthFeedStatus] = []
+    @Published var healthQueue: [WorkoutHistoryEntry] = []
+    @Published var healthDuplicates: [(imported: WorkoutHistoryEntry, entry: String)] = []
+    @Published var healthSyncing = false
+    @Published var healthConnected = false
+    @Published var healthMessage: String?
+    private(set) var healthSourceLabel = "Apple Health"
+    private(set) var healthNamespace = HealthKitChangeSource.liveNamespace
+    private var healthSource: (any HealthChangeSource)?
+    private var healthEngine: HealthSyncEngine?
+    private var lastHealthSync: Date?
+    static let healthConnectedKey = "personal.health.connected"
+    let signingExpiry = SigningInfo.profileExpiry()
+    var healthAvailable: Bool { healthEngine != nil }
     @Published var current: PersonalWeek?
     @Published var previous: PersonalWeek?
     @Published var history: [WorkoutHistoryEntry] = []
@@ -63,6 +78,10 @@ private final class PersonalModel: ObservableObject {
                 #endif
             }
             guard let journal else { return }
+            prepareHealth(journal)
+            health = try journal.healthStatus(namespace: healthNamespace)
+            healthQueue = try journal.healthReviewQueue()
+            healthDuplicates = try journal.healthDuplicates()
             let now = journal.now()
             var calendar = Calendar(identifier: .gregorian)
             calendar.timeZone = journal.zone()
@@ -85,6 +104,54 @@ private final class PersonalModel: ObservableObject {
             zone = calendar.timeZone.identifier
             error = nil
         } catch { self.error = personalMessage(error) }
+    }
+
+    /// Chooses the Health reader once. Simulator journeys can use the generated reader; every other
+    /// build reads Apple Health after the owner connects it.
+    private func prepareHealth(_ journal: PersonalJournal) {
+        guard healthEngine == nil else { return }
+        var source: (any HealthChangeSource)?
+        #if DEBUG && targetEnvironment(simulator)
+            if ProcessInfo.processInfo.environment["PULSE_PERSONAL_HEALTH"] == "synthetic" {
+                let seed =
+                    (try? SyntheticHealthChanges.sampleHistory(
+                        endingAt: journal.now(), zone: journal.zone())) ?? []
+                source = SyntheticHealthChanges(initial: seed)
+                healthSourceLabel = "Generated sample data"
+                healthNamespace = SyntheticHealthChanges.syntheticNamespace
+                healthConnected = true
+            }
+        #endif
+        if source == nil, HealthKitChangeSource.isAvailable {
+            source = HealthKitChangeSource()
+            healthConnected = UserDefaults.standard.bool(forKey: Self.healthConnectedKey)
+        }
+        healthSource = source
+        healthEngine = source.map { journal.healthSyncEngine(source: $0) }
+    }
+
+    /// Opening Pulse syncs at most once a minute; Sync now always runs.
+    func syncHealth(_ trigger: HealthSyncTrigger, force: Bool = false) async {
+        guard let healthEngine, healthConnected, !healthSyncing else { return }
+        if !force, let lastHealthSync, Date().timeIntervalSince(lastHealthSync) < 60 { return }
+        healthSyncing = true
+        await healthEngine.sync(trigger: trigger)
+        lastHealthSync = Date()
+        healthSyncing = false
+        refresh()
+    }
+
+    func connectHealth() async {
+        healthMessage = nil
+        if let reader = healthSource as? HealthKitChangeSource {
+            do { try await reader.requestAuthorization() } catch {
+                healthMessage = "Pulse couldn’t ask for Apple Health access. Try again."
+                return
+            }
+        }
+        UserDefaults.standard.set(true, forKey: Self.healthConnectedKey)
+        healthConnected = true
+        await syncHealth(.manual, force: true)
     }
 }
 
@@ -116,9 +183,17 @@ private struct PersonalHome: View {
             page("Week") { week }
                 .tabItem { Label("Week", systemImage: "calendar") }
         }
-        .onAppear { model.refresh() }
+        .onAppear {
+            model.refresh()
+            Task { await model.syncHealth(.appOpen) }
+        }
         .modifier(PersonalPrivacyShield())
-        .onChange(of: phase) { _, next in if next == .active { model.refresh() } }
+        .onChange(of: phase) { _, next in
+            if next == .active {
+                model.refresh()
+                Task { await model.syncHealth(.appOpen) }
+            }
+        }
         .onReceive(
             NotificationCenter.default.publisher(
                 for: UIApplication.significantTimeChangeNotification)
@@ -183,6 +258,28 @@ private struct PersonalHome: View {
                 morning == nil ? "Morning check-in" : "Edit morning check-in", "sunrise",
                 "personal.addCheckIn"
             ) { route = .morning(morning) }
+        }
+        Section("Apple Health") {
+            if model.healthAvailable {
+                NavigationLink {
+                    PersonalHealthView(model: model)
+                } label: {
+                    HealthSummaryRow(model: model)
+                }
+                .accessibilityIdentifier("personal.health.open")
+                if !model.healthQueue.isEmpty {
+                    NavigationLink {
+                        PersonalHealthReviewList(model: model)
+                    } label: {
+                        Label(
+                            model.healthQueue.count == 1
+                                ? "Review 1 workout" : "Review \(model.healthQueue.count) workouts",
+                            systemImage: "tray.full")
+                    }.accessibilityIdentifier("personal.health.review")
+                }
+            } else {
+                Text("Apple Health isn’t available on this device.").foregroundStyle(.secondary)
+            }
         }
         Section("Today's entries") {
             let workouts = (model.current?.workouts ?? []).filter { row in
@@ -249,8 +346,17 @@ private struct PersonalHome: View {
                     Text(journal.day(start) + " · " + clock(row.revision.startedAt)).font(
                         .subheadline)
                 }
-                if let duration = row.revision.durationMinutes {
+                if let seconds = row.evidenceTiming?.durationSeconds {
+                    Text(healthDuration(seconds)).font(.subheadline)
+                } else if let duration = row.revision.durationMinutes {
                     Text("\(duration) min").font(.subheadline)
+                }
+                if row.observation != nil {
+                    Label(
+                        row.sourceRemoved ? "Removed from Apple Health" : "From Apple Health",
+                        systemImage: "heart.text.square"
+                    )
+                    .font(.caption).foregroundStyle(.secondary)
                 }
                 if let feeling = row.revision.feeling {
                     Text(feeling.rawValue.capitalized).font(.subheadline)

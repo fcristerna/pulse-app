@@ -98,9 +98,11 @@ final class PersonalJournal {
         try training.log(limit: limit, offset: offset).history
     }
 
-    /// Workouts read from Apple Health that wait for review. They stay out of History and Week until confirmed.
+    /// Workouts read from Apple Health that wait for review. They stay out of History and Week until
+    /// confirmed. Workouts the owner marked as duplicates of an existing entry are left out.
     func healthReviewQueue(limit: Int = 50) throws -> [WorkoutHistoryEntry] {
-        try training.log(limit: limit).inbox
+        let duplicates = try healthSync.duplicateDecisions()
+        return try training.log(limit: limit).inbox.filter { duplicates[$0.id] == nil }
     }
 
     func healthStatus(namespace: String) throws -> [HealthFeedStatus] {

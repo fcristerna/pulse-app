@@ -58,6 +58,14 @@ struct PersonalForm: View {
     @State private var bed: Date
     @State private var wake: Date
     @State private var error: String?
+    @State private var matches: [HealthMatch] = []
+    @State private var selectedPlan: String?
+
+    /// A workout read from Apple Health. Its source summary is fixed; the owner adds details.
+    private var imported: WorkoutHistoryEntry? {
+        if case .workout(let old, _) = route, let old, old.observation != nil { return old }
+        return nil
+    }
 
     init(
         journal: PersonalJournal, route: PersonalRoute, history: [WorkoutHistoryEntry],
@@ -88,6 +96,9 @@ struct PersonalForm: View {
                         PersonalExercise(name: $0.name, catalogID: $0.catalogID, original: $0)
                     })
             }
+            if let old, old.observation != nil, old.revision.phase == .review {
+                _matches = State(initialValue: (try? journal.healthMatches(for: old)) ?? [])
+            }
         case .morning(let old):
             if let row = old?.entry {
                 _editorZone = State(
@@ -109,7 +120,9 @@ struct PersonalForm: View {
     private var title: String {
         switch route {
         case .workout(let old, let plan):
-            plan != nil ? "Log planned workout" : old == nil ? "New workout" : "Edit workout"
+            old?.observation != nil && old?.revision.phase == .review
+                ? "Review workout"
+                : plan != nil ? "Log planned workout" : old == nil ? "New workout" : "Edit workout"
         case .weight: "Record weight"
         case .morning: "Morning check-in"
         }
@@ -190,6 +203,108 @@ struct PersonalForm: View {
     }
 
     @ViewBuilder private var workout: some View {
+        if let imported {
+            importedSession(imported)
+            if !matches.isEmpty { possibleMatches(imported) }
+        } else {
+            manualSession
+        }
+        exerciseSection
+    }
+
+    @ViewBuilder private func importedSession(_ entry: WorkoutHistoryEntry) -> some View {
+        Section("From Apple Health") {
+            LabeledContent("Activity", value: activityName(entry.revision.activity))
+            if let span = PersonalJournal.span(entry) {
+                LabeledContent("Started", value: local(span.start))
+                LabeledContent("Ended", value: local(span.end))
+            }
+            if let seconds = entry.evidenceTiming?.durationSeconds {
+                LabeledContent("Duration", value: healthDuration(seconds)).accessibilityIdentifier(
+                    "personal.health.duration")
+            }
+            if entry.sourceRemoved {
+                Label(
+                    "Removed from Apple Health. Your entry stays in Pulse.",
+                    systemImage: "info.circle"
+                )
+                .font(.footnote).foregroundStyle(.secondary)
+            }
+            Picker("How it felt", selection: $feeling) {
+                Text("Unspecified").tag(nil as WorkoutFeeling?)
+                ForEach([WorkoutFeeling.easy, .steady, .hard], id: \.self) { option in
+                    Text(option.rawValue.capitalized).tag(Optional(option))
+                }
+            }.accessibilityIdentifier("personal.feeling")
+        }
+    }
+
+    @ViewBuilder private func possibleMatches(_ entry: WorkoutHistoryEntry) -> some View {
+        Section {
+            ForEach(matches) { match in
+                switch match {
+                case .entry(let existing):
+                    Button {
+                        markDuplicate(entry, of: existing)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Same workout as my entry")
+                            Text(entrySummary(existing)).font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }.accessibilityIdentifier("personal.health.duplicate")
+                case .plan(let item):
+                    Toggle(
+                        isOn: Binding(
+                            get: { selectedPlan == item.session.id },
+                            set: { selectedPlan = $0 ? item.session.id : nil })
+                    ) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Count it for my planned session")
+                            Text(planSummary(item)).font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }.accessibilityIdentifier("personal.health.plan")
+                }
+            }
+        } header: {
+            Text("Possible match")
+        } footer: {
+            Text(
+                "Mark it as the same workout to keep your entry and skip this copy. Separate workouts can overlap in time."
+            )
+        }
+    }
+
+    private func entrySummary(_ entry: WorkoutHistoryEntry) -> String {
+        let start = personalInstant(entry.revision.startedAt).map(local) ?? entry.revision.startedAt
+        return activityName(entry.revision.activity) + " · " + start
+    }
+
+    private func planSummary(_ item: TrainingPlanItem) -> String {
+        let start = personalInstant(item.session.start).map(local) ?? item.session.start
+        return activityName(item.session.activity) + " · " + start
+    }
+
+    private func local(_ date: Date) -> String {
+        var style = Date.FormatStyle(date: .abbreviated, time: .shortened)
+        style.timeZone = editorZone
+        return date.formatted(style)
+    }
+
+    private func markDuplicate(_ entry: WorkoutHistoryEntry, of existing: WorkoutHistoryEntry) {
+        do {
+            try journal.markHealthDuplicate(entry, of: existing)
+            onSave()
+        } catch { self.error = personalMessage(error) }
+    }
+
+    private var chosenPlan: TrainingPlanItem? {
+        for match in matches {
+            if case .plan(let item) = match, item.session.id == selectedPlan { return item }
+        }
+        return nil
+    }
+
+    @ViewBuilder private var manualSession: some View {
         Section("Session") {
             Picker("Activity", selection: $activity) {
                 ForEach(
@@ -215,6 +330,9 @@ struct PersonalForm: View {
                         "personal.duration")
             }
         }
+    }
+
+    @ViewBuilder private var exerciseSection: some View {
         Section("Exercises") {
             ForEach($exercises) { $exercise in
                 VStack(alignment: .leading, spacing: 8) {
@@ -347,6 +465,25 @@ struct PersonalForm: View {
                 guard custom == nil else {
                     throw WorkoutError(
                         "unfinished", "Add or cancel the custom exercise before saving.")
+                }
+                if let imported {
+                    // The Apple Health summary is fixed. Review confirms it; later edits change details only.
+                    let rows = try exercises.map { try $0.value() }
+                    if imported.revision.phase == .review {
+                        try journal.confirmHealthWorkout(
+                            imported, exercises: rows, feeling: feeling,
+                            plan: chosenPlan, actionID: actionID)
+                    } else if rows != imported.revision.exercises
+                        || feeling != imported.revision.feeling
+                    {
+                        try journal.apply(
+                            WorkoutCommand.correctWatch(
+                                commandId: actionID, sessionId: imported.id,
+                                expectedRevision: imported.revision.version, exercises: rows,
+                                feeling: feeling))
+                    }
+                    onSave()
+                    return
                 }
                 let minutes = Int(duration)
                 guard duration.isEmpty || (minutes ?? 0) > 0 else {

@@ -398,6 +398,8 @@ enum HealthSyncScenario {
         try journal.training.verifyIntegrity()
         passed.append("persistence_and_isolation")
 
+        passed += try await HealthReviewChecks.run(root: root.appendingPathComponent("Review"))
+
         let summary: [String: Any] = ["result": "pass", "checks": passed, "namespace": ns]
         let data = try JSONSerialization.data(withJSONObject: summary, options: [.sortedKeys])
         print(String(decoding: data, as: UTF8.self))

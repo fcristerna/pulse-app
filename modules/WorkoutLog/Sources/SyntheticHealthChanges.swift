@@ -19,7 +19,66 @@
         private var mode = Mode.normal
         public private(set) var reads = 0
 
-        public init() {}
+        public init(initial: [EvidenceObservation] = []) {
+            log = initial.enumerated().map {
+                ($0.offset + 1, $0.element.key.family, .add($0.element))
+            }
+        }
+
+        /// Three generated weeks ending at `end`: daily resting heart rate and HRV, two Cardio Fitness
+        /// estimates and a few workouts, timed in the given zone. For simulator journeys and design work only.
+        public static func sampleHistory(endingAt end: Date, zone: TimeZone) throws
+            -> [EvidenceObservation]
+        {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = zone
+            let today = calendar.startOfDay(for: end)
+            func at(_ dayOffset: Int, _ hour: Int, _ minute: Int = 0) throws -> (Date, String) {
+                let day = calendar.date(byAdding: .day, value: dayOffset, to: today)!
+                let date = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day)!
+                return (date, try EvidenceInstant(date: date).original)
+            }
+            var records: [EvidenceObservation] = []
+            for offset in -20...0 {
+                let (morning, stamp) = try at(offset, 7, 30)
+                guard morning <= end else { continue }
+                let wave = Double((offset + 20) % 7)
+                records.append(
+                    try quantity(
+                        .restingHeartRate, "rhr\(offset + 20)",
+                        value: String(format: "%.0f", 56 + wave - (offset > -7 ? 1 : 0)), at: stamp)
+                )
+                records.append(
+                    try quantity(
+                        .hrvSDNN, "hrv\(offset + 20)",
+                        value: String(format: "%.1f", 38 + wave * 1.5 + (offset > -7 ? 3 : 0)),
+                        at: stamp))
+            }
+            for (id, offset, value) in [("vo2a", -12, "40.6"), ("vo2b", -3, "41.3")] {
+                let (date, stamp) = try at(offset, 18, 40)
+                if date <= end {
+                    records.append(try quantity(.vo2Max, id, value: value, at: stamp))
+                }
+            }
+            let sessions: [(String, String, WorkoutActivity, Int, Int, TimeInterval)] = [
+                ("sw1", "traditionalStrengthTraining", .strength, -8, 17, 3_920.5),
+                ("sw2", "walking", .walk, -5, 18, 1_510),
+                ("sw3", "stairClimbing", .stairStepper, -4, 7, 901.5),
+                ("sw4", "traditionalStrengthTraining", .strength, -1, 17, 3_605.25),
+                ("sw5", "walking", .walk, -1, 19, 1_200),
+            ]
+            for (id, code, activity, offset, hour, seconds) in sessions {
+                let (start, startStamp) = try at(offset, hour)
+                let finish = start.addingTimeInterval(seconds)
+                guard finish <= end else { continue }
+                records.append(
+                    try workout(
+                        id, code: code, activity: activity, start: startStamp,
+                        end: try EvidenceInstant(date: finish).original,
+                        activeSeconds: String(format: "%.2f", seconds)))
+            }
+            return records
+        }
 
         public func setMode(_ mode: Mode) { self.mode = mode }
 

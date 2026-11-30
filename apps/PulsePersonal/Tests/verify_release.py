@@ -65,8 +65,8 @@ def verify(root, scratch):
     expected = {
         "CFBundleExecutable": NAME,
         "CFBundleIdentifier": "org.pulseproject.personal",
-        "CFBundleShortVersionString": "0.2.0",
-        "CFBundleVersion": "2",
+        "CFBundleShortVersionString": "0.3.0",
+        "CFBundleVersion": "3",
         "MinimumOSVersion": "17.0",
         "CFBundleSupportedPlatforms": ["iPhoneOS"],
         "CFBundlePackageType": "APPL",
@@ -92,34 +92,41 @@ def verify(root, scratch):
         "Unexpected signature, entitlements or provisioning profile",
     )
     libraries = output("/usr/bin/otool", "-L", executable)
+    # Owner-authorized on 2026-11-29: read-only Apple Health. Cloud, calendar and reminders stay out.
     require(
-        all(
-            name not in libraries
-            for name in ["HealthKit.framework", "CloudKit.framework", "EventKit.framework"]
-        ),
+        "HealthKit.framework" in libraries
+        and all(name not in libraries for name in ["CloudKit.framework", "EventKit.framework"]),
         "Unexpected capability linkage",
+    )
+    require(
+        bool(info.get("NSHealthShareUsageDescription"))
+        and "NSHealthUpdateUsageDescription" not in info,
+        "Apple Health access must be read-only and explained",
     )
     declarations = plistlib.dumps(info).lower()
     require(
         all(
             key not in declarations
-            for key in [
-                b"healthkit",
-                b"nshealth",
-                b"icloud",
-                b"ubiquit",
-                b"cloudkit",
-                b"nscalendar",
-                b"nsreminder",
-                b"com.apple.developer.health",
-            ]
+            for key in [b"icloud", b"ubiquit", b"cloudkit", b"nscalendar", b"nsreminder"]
         ),
         "Unexpected capability declaration",
+    )
+    entitlements = plistlib.loads((root / "apps" / NAME / (NAME + ".entitlements")).read_bytes())
+    require(
+        entitlements == {"com.apple.developer.healthkit": True},
+        "Entitlements must request read-only HealthKit and nothing else",
     )
     binary = executable.read_bytes()
     require(
         all(key not in binary for key in (b"PULSE_PERSONAL_NOW", b"PULSE_PERSONAL_TIME_ZONE")),
         "Simulator clock controls found in Release",
+    )
+    require(
+        all(
+            key not in binary
+            for key in (b"PULSE_PERSONAL_HEALTH", b"pulse-personal.synthetic-health")
+        ),
+        "Generated Health reader found in Release",
     )
     require((app / "Assets.car").stat().st_size > 0, "Missing compiled offline assets")
     catalog = (app / "ExerciseCatalog.v1.json").read_bytes()
@@ -150,7 +157,9 @@ def verify(root, scratch):
         signed=False,
         provisioned=False,
         device_contacted=False,
-        healthkit_declared=False,
+        healthkit_declared=True,
+        healthkit_read_only=True,
+        synthetic_health_reader_present=False,
         icloud_declared=False,
         eventkit_declared=False,
         simulator_clock_literals_present=False,

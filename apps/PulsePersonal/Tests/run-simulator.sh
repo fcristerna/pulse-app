@@ -38,3 +38,5 @@ run_suite PersonalJourneyUITests personal test-summary.json attachments
 # The two independent journeys each start with the empty container of this disposable device.
 xcrun simctl uninstall "$device" org.pulseproject.personal
 run_suite PersonalPlanningUITests planning planning-test-summary.json planning-attachments
+xcrun simctl uninstall "$device" org.pulseproject.personal
+run_suite PersonalHealthUITests health health-test-summary.json health-attachments

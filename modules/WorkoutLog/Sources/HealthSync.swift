@@ -169,6 +169,12 @@ public final class HealthSyncStateStore {
                         CHECK ((outcome = 'running') = (finished_at IS NULL))
                     );
                     CREATE INDEX runs_by_family ON runs (family, id);
+                    CREATE TABLE review_decisions (
+                        session_id TEXT PRIMARY KEY NOT NULL,
+                        decision TEXT NOT NULL CHECK (decision IN ('duplicate')),
+                        target_session_id TEXT NOT NULL CHECK (target_session_id != session_id),
+                        decided_at REAL NOT NULL
+                    );
                     PRAGMA application_id = \(Self.applicationID);
                     PRAGMA user_version = \(Self.currentSchemaVersion);
                     """)
@@ -243,6 +249,39 @@ public final class HealthSyncStateStore {
                     SELECT id FROM runs WHERE family = ? ORDER BY id DESC LIMIT 200)
                 """, [.text(result.family.rawValue), .text(result.family.rawValue)])
         }
+    }
+
+    /// Records that an imported workout awaiting review is the same workout as an existing entry.
+    /// Repeating the same decision is a no-op; a different target needs the first decision undone.
+    func recordDuplicate(sessionID: String, of target: String, at date: Date) throws {
+        try database.transaction {
+            if let prior = try database.rows(
+                "SELECT target_session_id FROM review_decisions WHERE session_id = ?",
+                [.text(sessionID)], map: { try $0.text(0) }
+            ).first {
+                guard prior == target else {
+                    throw WorkoutError(
+                        "review-decision-conflict",
+                        "This workout is already marked as a duplicate of another entry.")
+                }
+                return
+            }
+            try database.run(
+                "INSERT INTO review_decisions (session_id, decision, target_session_id, decided_at) VALUES (?, 'duplicate', ?, ?)",
+                [.text(sessionID), .text(target), .real(date.timeIntervalSince1970)])
+        }
+    }
+
+    func undoDuplicate(sessionID: String) throws {
+        try database.run("DELETE FROM review_decisions WHERE session_id = ?", [.text(sessionID)])
+    }
+
+    /// Imported session ID to the entry it duplicates.
+    func duplicateDecisions() throws -> [String: String] {
+        Dictionary(
+            uniqueKeysWithValues: try database.rows(
+                "SELECT session_id, target_session_id FROM review_decisions"
+            ) { (try $0.text(0), try $0.text(1)) })
     }
 
     /// Newest first.

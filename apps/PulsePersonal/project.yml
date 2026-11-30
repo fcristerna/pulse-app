@@ -38,10 +38,12 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: org.pulseproject.personal
         TARGETED_DEVICE_FAMILY: "1"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
-        MARKETING_VERSION: "0.2.0"
-        CURRENT_PROJECT_VERSION: "2"
+        MARKETING_VERSION: "0.3.0"
+        CURRENT_PROJECT_VERSION: "3"
         INFOPLIST_KEY_CFBundleDisplayName: Pulse Personal
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_NSHealthShareUsageDescription: "Pulse reads your workouts, resting heart rate, heart rate variability and Cardio Fitness to show your training and recovery. The data stays on this iPhone."
+        CODE_SIGN_ENTITLEMENTS: PulsePersonal.entitlements
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
       configs:
