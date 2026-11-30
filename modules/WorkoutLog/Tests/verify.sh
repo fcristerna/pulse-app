@@ -11,7 +11,8 @@ from tempfile import TemporaryDirectory
 
 test_dir = Path(sys.argv[1]).resolve().parent
 source_dir = test_dir.parent / "Sources"
-sources = [str(source_dir / name) for name in ("WorkoutDomain.swift", "SQLite.swift", "WorkoutStore.swift")]
+# Compile the whole module: the workout types now span several source files.
+sources = sorted(str(path) for path in source_dir.glob("*.swift"))
 
 
 def sdk_path(name):
