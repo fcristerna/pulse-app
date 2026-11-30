@@ -16,6 +16,8 @@ final class PersonalJournal {
     let training: WorkoutStore
     let availability: ManualAvailabilityStore
     let classes: PersonalClassStore
+    /// Reader anchors and the sync run log. Health evidence itself lives in the workout store.
+    let healthSync: HealthSyncStateStore
     private let weight: BodyWeightStore
     private let diary: SleepEnergyStore
 
@@ -35,6 +37,8 @@ final class PersonalJournal {
             )
             classes = try PersonalClassStore(
                 file: directory.appendingPathComponent("classes.sqlite"))
+            healthSync = try HealthSyncStateStore(
+                file: directory.appendingPathComponent("health-sync.sqlite"))
             weight = try BodyWeightStore(file: directory.appendingPathComponent("weight.sqlite"))
             diary = try SleepEnergyStore(file: directory.appendingPathComponent("morning.sqlite"))
         } catch {
@@ -71,6 +75,7 @@ final class PersonalJournal {
         for name in [
             "workouts.sqlite", "weight.sqlite", "morning.sqlite", "availability.sqlite",
             "classes.sqlite",
+            "health-sync.sqlite",
         ] {
             for suffix in ["", "-journal", "-shm", "-wal"] {
                 let path = directory.appendingPathComponent(name + suffix).path
@@ -91,6 +96,21 @@ final class PersonalJournal {
 
     func history(limit: Int = 50, offset: Int = 0) throws -> [WorkoutHistoryEntry] {
         try training.log(limit: limit, offset: offset).history
+    }
+
+    /// Workouts read from Apple Health that wait for review. They stay out of History and Week until confirmed.
+    func healthReviewQueue(limit: Int = 50) throws -> [WorkoutHistoryEntry] {
+        try training.log(limit: limit).inbox
+    }
+
+    func healthStatus(namespace: String) throws -> [HealthFeedStatus] {
+        try HealthSyncStatus.feeds(
+            store: training, state: healthSync, namespace: namespace, now: now())
+    }
+
+    @MainActor
+    func healthSyncEngine(source: any HealthChangeSource) -> HealthSyncEngine {
+        HealthSyncEngine(store: training, state: healthSync, source: source, now: now)
     }
 
     /// Foundation can retain the tzdb spelling for UTC even when its list of named zones omits that alias.
