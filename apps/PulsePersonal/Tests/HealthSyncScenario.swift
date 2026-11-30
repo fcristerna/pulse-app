@@ -399,6 +399,7 @@ enum HealthSyncScenario {
         passed.append("persistence_and_isolation")
 
         passed += try await HealthReviewChecks.run(root: root.appendingPathComponent("Review"))
+        passed += try await TrendsChecks.run(root: root.appendingPathComponent("Trends"))
 
         let summary: [String: Any] = ["result": "pass", "checks": passed, "namespace": ns]
         let data = try JSONSerialization.data(withJSONObject: summary, options: [.sortedKeys])

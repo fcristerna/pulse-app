@@ -150,6 +150,18 @@ final class PersonalJournal {
         try diary.apply(command, recordedAt: now())
     }
 
+    /// Morning check-ins whose morning day falls in the inclusive range, oldest first.
+    func mornings(fromDay first: String, throughDay last: String) throws -> [SleepEnergyRevision] {
+        var result: [SleepEnergyRevision] = []
+        var start = first
+        while start <= last {
+            result += try diary.week(starting: start).rows.compactMap(\.record)
+                .filter { $0.entry.morningDay >= first && $0.entry.morningDay <= last }
+            start = try SleepEnergyCalendar.nextDay(start, adding: 7)
+        }
+        return result.sorted { $0.entry.morningDay < $1.entry.morningDay }
+    }
+
     /// Weeks begin on Monday. Workouts use physical starts in the review timezone.
     /// Owner-reported mornings and scale readings retain their recorded civil day.
     func week(containing date: Date) throws -> PersonalWeek {

@@ -124,9 +124,15 @@ def verify(root, scratch):
     require(
         all(
             key not in binary
-            for key in (b"PULSE_PERSONAL_HEALTH", b"pulse-personal.synthetic-health")
+            for key in (
+                b"PULSE_PERSONAL_HEALTH",
+                b"pulse-personal.synthetic-health",
+                b"PULSE_PERSONAL_SEED",
+                b"PULSE_PERSONAL_APPEARANCE",
+                b"seed-plan-",
+            )
         ),
-        "Generated Health reader found in Release",
+        "Generated Health reader or design-review controls found in Release",
     )
     require((app / "Assets.car").stat().st_size > 0, "Missing compiled offline assets")
     catalog = (app / "ExerciseCatalog.v1.json").read_bytes()
@@ -160,6 +166,7 @@ def verify(root, scratch):
         healthkit_declared=True,
         healthkit_read_only=True,
         synthetic_health_reader_present=False,
+        design_review_controls_present=False,
         icloud_declared=False,
         eventkit_declared=False,
         simulator_clock_literals_present=False,

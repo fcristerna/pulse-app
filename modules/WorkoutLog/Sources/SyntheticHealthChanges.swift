@@ -42,17 +42,22 @@
             for offset in -20...0 {
                 let (morning, stamp) = try at(offset, 7, 30)
                 guard morning <= end else { continue }
-                let wave = Double((offset + 20) % 7)
+                // A gentle weekly rhythm with small day-to-day noise; the last three days show a recovery dip.
+                let index = Double(offset + 20)
+                let noise = [0.0, 0.6, -0.4, 0.2, -0.7, 0.5, -0.1][(offset + 20) % 7]
+                let dip = offset > -3
                 records.append(
                     try quantity(
                         .restingHeartRate, "rhr\(offset + 20)",
-                        value: String(format: "%.0f", 56 + wave - (offset > -7 ? 1 : 0)), at: stamp)
-                )
+                        value: String(
+                            format: "%.0f", 57 + 1.4 * sin(index * 0.9) + noise + (dip ? 2.5 : 0)),
+                        at: stamp))
                 records.append(
                     try quantity(
                         .hrvSDNN, "hrv\(offset + 20)",
-                        value: String(format: "%.1f", 38 + wave * 1.5 + (offset > -7 ? 3 : 0)),
-                        at: stamp))
+                        value: String(
+                            format: "%.1f",
+                            44 + 3 * sin(index * 0.6 + 1) + noise * 2 - (dip ? 5 : 0)), at: stamp))
             }
             for (id, offset, value) in [("vo2a", -12, "40.6"), ("vo2b", -3, "41.3")] {
                 let (date, stamp) = try at(offset, 18, 40)

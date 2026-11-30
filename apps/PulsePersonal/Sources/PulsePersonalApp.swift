@@ -4,7 +4,22 @@ import UIKit
 @main
 struct PulsePersonalApp: App {
     var body: some Scene {
-        WindowGroup { PersonalHome().tint(PulseTheme.ink) }
+        WindowGroup { PersonalHome().tint(PulseTheme.ink).modifier(DebugAppearance()) }
+    }
+}
+
+/// Simulator-only appearance override for design review screenshots.
+private struct DebugAppearance: ViewModifier {
+    func body(content: Content) -> some View {
+        #if DEBUG && targetEnvironment(simulator)
+            switch ProcessInfo.processInfo.environment["PULSE_PERSONAL_APPEARANCE"] {
+            case "dark": content.preferredColorScheme(.dark)
+            case "light": content.preferredColorScheme(.light)
+            default: content
+            }
+        #else
+            content
+        #endif
     }
 }
 
@@ -31,6 +46,7 @@ final class PersonalModel: ObservableObject {
     @Published var healthSyncing = false
     @Published var healthConnected = false
     @Published var healthMessage: String?
+    @Published var trends: TrendsDashboard?
     private(set) var healthSourceLabel = "Apple Health"
     private(set) var healthNamespace = HealthKitChangeSource.liveNamespace
     private var healthSource: (any HealthChangeSource)?
@@ -82,6 +98,7 @@ final class PersonalModel: ObservableObject {
             health = try journal.healthStatus(namespace: healthNamespace)
             healthQueue = try journal.healthReviewQueue()
             healthDuplicates = try journal.healthDuplicates()
+            trends = try journal.trends(namespace: healthNamespace)
             let now = journal.now()
             var calendar = Calendar(identifier: .gregorian)
             calendar.timeZone = journal.zone()
@@ -120,6 +137,9 @@ final class PersonalModel: ObservableObject {
                 healthSourceLabel = "Generated sample data"
                 healthNamespace = SyntheticHealthChanges.syntheticNamespace
                 healthConnected = true
+                if ProcessInfo.processInfo.environment["PULSE_PERSONAL_SEED"] == "trends" {
+                    try? PersonalDemoSeed.seedTrends(journal)
+                }
             }
         #endif
         if source == nil, HealthKitChangeSource.isAvailable {
@@ -178,6 +198,8 @@ private struct PersonalHome: View {
         TabView {
             page("Today") { today }
                 .tabItem { Label("Today", systemImage: "sun.max") }
+            page("Trends") { PersonalTrendsView(model: model) }
+                .tabItem { Label("Trends", systemImage: "chart.line.uptrend.xyaxis") }
             page("History") { history }
                 .tabItem { Label("History", systemImage: "clock") }
             page("Week") { week }
