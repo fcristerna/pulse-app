@@ -1,0 +1,85 @@
+{
+  "limits": [
+    "generated temporary records only",
+    "no power-loss simulation",
+    "no device, network, privacy or clinical validation"
+  ],
+  "native": {
+    "diary_schema": 1,
+    "groups": [
+      "independent-unknown-endpoints-and-exact-estimated-window",
+      "dst-gap-fold-and-subsecond-boundary",
+      "invalid-dates-ratings-offsets-and-shapes-rejected",
+      "availability-exact-text-sequence-ties-and-honest-week-gaps",
+      "stable-receipts-and-optimistic-immutable-day-zone-corrections",
+      "future-and-backdated-availability-and-failed-commit-recovery",
+      "separate-schema-and-foreign-store-refusal"
+    ],
+    "limitations": [
+      "synthetic scratch records only",
+      "no power-loss or privacy certification",
+      "no real collection or export"
+    ],
+    "status": "PASS",
+    "week_rows": 7
+  },
+  "process_crashes": [
+    {
+      "boundary": "before-commit",
+      "expected_before_retry": "empty",
+      "recovery": {
+        "replay": false,
+        "revision_count": 1,
+        "status": "PASS"
+      },
+      "termination": "SIGKILL"
+    },
+    {
+      "boundary": "after-commit-before-ack",
+      "expected_before_retry": "present",
+      "recovery": {
+        "replay": true,
+        "revision_count": 1,
+        "status": "PASS"
+      },
+      "termination": "SIGKILL"
+    },
+    {
+      "boundary": "after-ack",
+      "expected_before_retry": "present",
+      "recovery": {
+        "replay": true,
+        "revision_count": 1,
+        "status": "PASS"
+      },
+      "termination": "SIGKILL"
+    }
+  ],
+  "process_races": [
+    {
+      "accepted": 1,
+      "identity": "different-actions",
+      "recovery": {
+        "receipt_count": 1,
+        "revision_count": 1,
+        "status": "PASS",
+        "winner_replay": true
+      },
+      "rejected": 1,
+      "rejection": "diary-day-exists"
+    },
+    {
+      "accepted": 1,
+      "identity": "same-action",
+      "recovery": {
+        "receipt_count": 1,
+        "revision_count": 1,
+        "status": "PASS",
+        "winner_replay": true
+      },
+      "rejected": 1,
+      "rejection": "diary-action-conflict"
+    }
+  ],
+  "status": "PASS"
+}

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; form-action 'none'; base-uri 'none'"
+    />
+    <title>Pulse — Workout log</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="module" src="./app.mjs"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="mast">
+      <div class="frame mast-inner">
+        <button class="brand" data-action="navigate" data-view="today" aria-label="Pulse home">
+          Pulse<span></span>
+        </button>
+        <nav aria-label="Workout log">
+          <button data-action="navigate" data-view="today" aria-current="page">Today</button>
+          <button data-action="navigate" data-view="history">History</button>
+        </nav>
+        <span class="sample-label">Sample data</span>
+      </div>
+    </header>
+    <main id="main" class="frame" tabindex="-1">
+      <noscript>This preview needs JavaScript to open and save the sample workouts.</noscript>
+    </main>
+    <footer class="frame foot">
+      This preview uses sample workouts. Changes reset when you reload.
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,341 @@
+import SwiftUI
+import UIKit
+
+@main
+struct PulsePersonalApp: App {
+    var body: some Scene {
+        WindowGroup { PersonalHome().tint(PulseTheme.ink) }
+    }
+}
+
+enum PersonalRoute: Identifiable {
+    case workout(WorkoutHistoryEntry?, plan: TrainingPlanItem? = nil), weight, morning(
+        SleepEnergyRevision?)
+    var id: String {
+        switch self {
+        case .workout(let previous, let plan):
+            "workout-" + (previous?.id ?? plan?.session.id ?? "new")
+        case .weight: "weight"
+        case .morning(let previous): "morning-" + (previous?.entry.morningDay ?? "new")
+        }
+    }
+}
+
+@MainActor
+private final class PersonalModel: ObservableObject {
+    private(set) var journal: PersonalJournal?
+    @Published var current: PersonalWeek?
+    @Published var previous: PersonalWeek?
+    @Published var history: [WorkoutHistoryEntry] = []
+    @Published var hasMore = false
+    private let pageSize = 50
+    @Published var day = ""
+    @Published var zone = ""
+    @Published var error: String?
+
+    func loadMore() {
+        guard let journal, hasMore else { return }
+        do {
+            let page = try journal.history(limit: pageSize, offset: history.count)
+            let existing = Set(history.map(\.id))
+            history.append(contentsOf: page.filter { !existing.contains($0.id) })
+            hasMore = page.count == pageSize
+        } catch { self.error = personalMessage(error) }
+    }
+
+    func refresh(resetHistory: Bool = false) {
+        do {
+            if journal == nil {
+                let root = try FileManager.default.url(
+                    for: .applicationSupportDirectory, in: .userDomainMask,
+                    appropriateFor: nil, create: true)
+                #if DEBUG && targetEnvironment(simulator)
+                    let env = ProcessInfo.processInfo.environment
+                    let fixed = env["PULSE_PERSONAL_NOW"].flatMap {
+                        ISO8601DateFormatter().date(from: $0)
+                    }
+                    let fixedZone = env["PULSE_PERSONAL_TIME_ZONE"].flatMap(
+                        TimeZone.init(identifier:))
+                    journal = try PersonalJournal(
+                        root: root, now: { fixed ?? Date() }, zone: { fixedZone ?? .current })
+                #else
+                    journal = try PersonalJournal(root: root)
+                #endif
+            }
+            guard let journal else { return }
+            let now = journal.now()
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = journal.zone()
+            guard let last = calendar.date(byAdding: .day, value: -7, to: now) else { return }
+            let thisWeek = try journal.week(containing: now)
+            let lastWeek = try journal.week(containing: last)
+            let requested = resetHistory ? pageSize : max(pageSize, history.count)
+            var all = try journal.history(limit: pageSize, offset: 0)
+            var more = all.count == pageSize
+            while more && all.count < requested {
+                let next = try journal.history(limit: pageSize, offset: all.count)
+                all += next
+                more = next.count == pageSize
+            }
+            hasMore = more
+            current = thisWeek
+            previous = lastWeek
+            history = all
+            day = journal.day(now)
+            zone = calendar.timeZone.identifier
+            error = nil
+        } catch { self.error = personalMessage(error) }
+    }
+}
+
+func personalMessage(_ error: Error) -> String {
+    (error as? WorkoutError)?.message ?? (error as? TrainingPlannerError)?.message
+        ?? error.localizedDescription
+}
+
+func personalInstant(_ text: String) -> Date? {
+    (try? EvidenceInstant(text))?.date
+}
+
+func activityName(_ activity: WorkoutActivity) -> String {
+    activity == .stairStepper ? "Stair stepper" : activity.rawValue.capitalized
+}
+
+private struct PersonalHome: View {
+    @StateObject private var model = PersonalModel()
+    @Environment(\.scenePhase) private var phase
+    @State private var route: PersonalRoute?
+    @State private var lastWeek = false
+
+    var body: some View {
+        TabView {
+            page("Today") { today }
+                .tabItem { Label("Today", systemImage: "sun.max") }
+            page("History") { history }
+                .tabItem { Label("History", systemImage: "clock") }
+            page("Week") { week }
+                .tabItem { Label("Week", systemImage: "calendar") }
+        }
+        .onAppear { model.refresh() }
+        .modifier(PersonalPrivacyShield())
+        .onChange(of: phase) { _, next in if next == .active { model.refresh() } }
+        .onReceive(
+            NotificationCenter.default.publisher(
+                for: UIApplication.significantTimeChangeNotification)
+        ) { _ in model.refresh() }
+        .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in
+            model.refresh()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+            model.refresh()
+        }
+        .sheet(item: $route) { selection in
+            if let journal = model.journal {
+                PersonalForm(journal: journal, route: selection, history: model.history) {
+                    route = nil
+                    model.refresh(resetHistory: true)
+                }
+                .modifier(PersonalPrivacyShield())
+            }
+        }
+    }
+
+    private func page<Content: View>(_ title: String, @ViewBuilder content: () -> Content)
+        -> some View
+    {
+        NavigationStack {
+            List {
+                if let error = model.error {
+                    Section("Journal unavailable") {
+                        Text(error)
+                        Button("Try again") { model.refresh() }
+                    }
+                } else if model.current == nil {
+                    ProgressView("Opening journal")
+                } else {
+                    content()
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(PulseTheme.paper)
+            .navigationTitle(title)
+        }
+    }
+
+    @ViewBuilder private var today: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(model.day).font(PulseTheme.sectionTitle).accessibilityIdentifier(
+                    "personal.day")
+                Text(model.zone).foregroundStyle(.secondary).accessibilityIdentifier(
+                    "personal.zone")
+            }.padding(.vertical, 3)
+        } header: {
+            Text("Pulse Personal")
+        }
+        Section("Log today") {
+            action("Add workout", "figure.strengthtraining.traditional", "personal.addWorkout") {
+                route = .workout(nil)
+            }
+            action("Record weight", "scalemass", "personal.addWeight") { route = .weight }
+            let morning = model.current?.mornings.first { $0.entry.morningDay == model.day }
+            action(
+                morning == nil ? "Morning check-in" : "Edit morning check-in", "sunrise",
+                "personal.addCheckIn"
+            ) { route = .morning(morning) }
+        }
+        Section("Today's entries") {
+            let workouts = (model.current?.workouts ?? []).filter { row in
+                guard let start = personalInstant(row.revision.startedAt) else { return false }
+                return model.journal?.day(start) == model.day
+            }
+            let weights = (model.current?.weights ?? []).filter {
+                $0.entry.measuredDay == model.day
+            }
+            let mornings = (model.current?.mornings ?? []).filter {
+                $0.entry.morningDay == model.day
+            }
+            if workouts.isEmpty && weights.isEmpty && mornings.isEmpty {
+                Text("No entries today.").foregroundStyle(.secondary)
+            }
+            ForEach(workouts, id: \.id) { row in workoutRow(row) }
+            ForEach(weights, id: \.entry.measurementID) { row in
+                LabeledContent("Weight", value: row.entry.value + " " + row.entry.unit.rawValue)
+            }
+            ForEach(mornings, id: \.entry.morningDay) { row in
+                LabeledContent("Morning energy", value: "\(row.entry.energy) / 5")
+                if let bed = row.entry.estimatedBedtime {
+                    LabeledContent("Estimated bedtime", value: clock(bed, in: row.entry.timeZone))
+                }
+                if let wake = row.entry.estimatedWakeTime {
+                    LabeledContent(
+                        "Estimated wake time", value: clock(wake, in: row.entry.timeZone))
+                }
+                if row.entry.timeZone != model.zone {
+                    LabeledContent("Morning time zone", value: row.entry.timeZone)
+                        .accessibilityIdentifier("personal.morningZone")
+                }
+            }
+        }
+    }
+
+    private func clock(_ text: String, in recordedZone: String? = nil) -> String {
+        guard let date = personalInstant(text) else { return text }
+        var style = Date.FormatStyle(date: .omitted, time: .shortened)
+        style.timeZone =
+            recordedZone.flatMap(TimeZone.init(identifier:)) ?? model.journal?.zone() ?? .current
+        return date.formatted(style)
+    }
+
+    @ViewBuilder private var history: some View {
+        Section("Workouts") {
+            if model.history.isEmpty { Text("No workouts yet.").foregroundStyle(.secondary) }
+            ForEach(model.history, id: \.id) { row in workoutRow(row) }
+            if model.hasMore {
+                Button("Load more workouts") { model.loadMore() }.accessibilityIdentifier(
+                    "personal.loadMore")
+            }
+        }
+    }
+
+    private func workoutRow(_ row: WorkoutHistoryEntry) -> some View {
+        Button {
+            route = .workout(row)
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(activityName(row.revision.activity)).font(.headline)
+                if let start = personalInstant(row.revision.startedAt), let journal = model.journal
+                {
+                    Text(journal.day(start) + " · " + clock(row.revision.startedAt)).font(
+                        .subheadline)
+                }
+                if let duration = row.revision.durationMinutes {
+                    Text("\(duration) min").font(.subheadline)
+                }
+                if let feeling = row.revision.feeling {
+                    Text(feeling.rawValue.capitalized).font(.subheadline)
+                }
+                if !row.revision.exercises.isEmpty {
+                    Text(row.revision.exercises.map(\.name).joined(separator: ", ")).font(
+                        .subheadline)
+                }
+                if row.revision.version > 1 {
+                    Text("Revision \(row.revision.version)").font(.caption).foregroundStyle(
+                        .secondary)
+                }
+            }.padding(.vertical, 3)
+        }.accessibilityHint("Edit workout").accessibilityIdentifier("personal.workout." + row.id)
+    }
+
+    private func action(_ title: String, _ icon: String, _ id: String, run: @escaping () -> Void)
+        -> some View
+    {
+        Button(action: run) { Label(title, systemImage: icon).frame(minHeight: 36) }
+            .accessibilityIdentifier(id)
+    }
+
+    @ViewBuilder private var week: some View {
+        Section {
+            Picker("Week", selection: $lastWeek) {
+                Text("This week").tag(false).accessibilityIdentifier("personal.thisWeek")
+                Text("Previous week").tag(true).accessibilityIdentifier("personal.previousWeek")
+            }.pickerStyle(.segmented)
+        }
+        if let selected = lastWeek ? model.previous : model.current {
+            Section("Weekly summary") {
+                Text(selected.window.startDay + " – " + selected.window.endDay)
+                    .font(.headline).accessibilityIdentifier("personal.weekRange")
+                LabeledContent("Workouts", value: String(selected.workouts.count))
+                    .accessibilityIdentifier("personal.weekWorkouts")
+                LabeledContent("Weight readings", value: String(selected.weights.count))
+                    .accessibilityIdentifier("personal.weekWeights")
+                LabeledContent("Morning check-ins", value: String(selected.mornings.count))
+                    .accessibilityIdentifier("personal.weekMornings")
+            }
+            if let journal = model.journal {
+                Section("Training plan") {
+                    if !lastWeek {
+                        NavigationLink {
+                            PersonalPlanningView(journal: journal, history: model.history) {
+                                model.refresh()
+                            }
+                        } label: {
+                            Label("Schedule & availability", systemImage: "calendar.badge.clock")
+                        }.accessibilityIdentifier("personal.schedule")
+                    }
+                    if selected.plans.isEmpty {
+                        Text("No sessions planned for this week.").foregroundStyle(.secondary)
+                    }
+                    ForEach(selected.plans, id: \.session.id) { item in
+                        NavigationLink {
+                            PersonalPlanDetail(
+                                journal: journal, initial: item, history: model.history
+                            ) {
+                                model.refresh(resetHistory: true)
+                            }
+                        } label: {
+                            PersonalPlanRow(item: item, zone: journal.zone(), asOf: journal.now())
+                        }.accessibilityIdentifier("personal.plan." + item.session.id)
+                    }
+                }
+            }
+            let linkedHere = Set(selected.plans.compactMap(\.workoutID))
+            let otherWorkouts = selected.workouts.filter { !linkedHere.contains($0.id) }
+            if !otherWorkouts.isEmpty {
+                Section("Workouts") { ForEach(otherWorkouts, id: \.id) { row in workoutRow(row) } }
+            }
+        }
+    }
+}
+
+struct PersonalPrivacyShield: ViewModifier {
+    @Environment(\.scenePhase) private var phase
+
+    func body(content: Content) -> some View {
+        content
+            .accessibilityHidden(phase != .active)
+            .overlay {
+                if phase != .active { Color(uiColor: .systemBackground).ignoresSafeArea() }
+            }
+    }
+}

@@ -1,0 +1,15 @@
+{
+  "files_sha256": {
+    "archive-v3.json": "a11ed81afba218da438024a7dcfcf3e02aed98bd3543fb9282b3c14d10a7defc",
+    "workouts-v4.sqlite": "c8693e63fa77afe9ce260d64d79ba95026ab8b5dfb073180c640827e81f26e0a"
+  },
+  "generated_only": true,
+  "old_archive": 3,
+  "old_schema": 4,
+  "old_sources_sha256": {
+    "SQLite.swift": "01ae19d433b906d3e421eab5439113fef6a90d8b1382ebaef825a95a57062936",
+    "WorkoutArchive.swift": "86c13d19ebc0f278c2945acd60f1df5df62b5e8139d372339fce887548317cc5",
+    "WorkoutDomain.swift": "6aa81e349edea6da5f36520a7ba5ffcfbd80cf43677834763eaa47421b4957a3",
+    "WorkoutStore.swift": "6610abd3d8a2a2f48f7d3707bd5c831f5ffbe0844d6985d093f1e7fc39feb2af"
+  }
+}

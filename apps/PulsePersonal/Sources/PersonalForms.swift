@@ -1,0 +1,421 @@
+import SwiftUI
+
+private struct PersonalExercise: Identifiable {
+    let id: String
+    let catalogID: String?
+    let original: WorkoutExercise?
+    let name: String
+    var repetitions: String
+    var kilograms: String
+
+    init(name: String, catalogID: String?, original: WorkoutExercise? = nil) {
+        self.name = name
+        self.catalogID = catalogID
+        self.original = original
+        id = original?.exerciseID ?? UUID().uuidString
+        repetitions = original?.reps.map { String($0) } ?? ""
+        kilograms = original?.loadKg.map { String($0) } ?? ""
+    }
+
+    func value() throws -> WorkoutExercise {
+        let count = Int(repetitions)
+        let load = Double(kilograms.replacingOccurrences(of: ",", with: "."))
+        guard repetitions.isEmpty || count != nil, kilograms.isEmpty || load != nil else {
+            throw WorkoutError(
+                "invalid-number", "Enter a whole number for reps and a number for load.")
+        }
+        if let original, original.reps == count, original.loadKg == load { return original }
+        return try WorkoutExercise(
+            name: name, loadKg: load, reps: count,
+            catalogID: catalogID, exerciseID: id, sets: original?.sets)
+    }
+}
+
+struct PersonalForm: View {
+    let journal: PersonalJournal
+    let route: PersonalRoute
+    let history: [WorkoutHistoryEntry]
+    let onSave: () -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("personal.catalog.favorites") private var favoriteList = ""
+    @State private var entryID = UUID().uuidString
+    @State private var actionID = UUID().uuidString
+    @State private var planActionID = UUID().uuidString
+    @State private var editorZone: TimeZone
+    @State private var instant: Date
+    @State private var activity: WorkoutActivity = .strength
+    @State private var feeling: WorkoutFeeling?
+    @State private var duration = ""
+    @State private var exercises: [PersonalExercise] = []
+    @State private var picking = false
+    @State private var custom: String?
+    @State private var weight = ""
+    @State private var unit: BodyWeightUnit = .kg
+    @State private var energy: Int?
+    @State private var includeBed = false
+    @State private var includeWake = false
+    @State private var bed: Date
+    @State private var wake: Date
+    @State private var error: String?
+
+    init(
+        journal: PersonalJournal, route: PersonalRoute, history: [WorkoutHistoryEntry],
+        onSave: @escaping () -> Void
+    ) {
+        self.journal = journal
+        self.route = route
+        self.history = history
+        self.onSave = onSave
+        let now = journal.now()
+        _editorZone = State(initialValue: journal.zone())
+        _instant = State(initialValue: now)
+        _bed = State(initialValue: now.addingTimeInterval(-8 * 3600))
+        _wake = State(initialValue: now)
+        switch route {
+        case .workout(let old, let plan):
+            if let plan {
+                _entryID = State(initialValue: TrainingPlanSession.workoutID(for: plan.session.id))
+                _activity = State(initialValue: plan.session.activity)
+            }
+            if let row = old?.revision {
+                _instant = State(initialValue: personalInstant(row.startedAt) ?? now)
+                _activity = State(initialValue: row.activity)
+                _feeling = State(initialValue: row.feeling)
+                _duration = State(initialValue: row.durationMinutes.map { String($0) } ?? "")
+                _exercises = State(
+                    initialValue: row.exercises.map {
+                        PersonalExercise(name: $0.name, catalogID: $0.catalogID, original: $0)
+                    })
+            }
+        case .morning(let old):
+            if let row = old?.entry {
+                _editorZone = State(
+                    initialValue: TimeZone(identifier: row.timeZone) ?? journal.zone())
+                _energy = State(initialValue: row.energy)
+                if let value = row.estimatedBedtime.flatMap(personalInstant) {
+                    _bed = State(initialValue: value)
+                    _includeBed = State(initialValue: true)
+                }
+                if let value = row.estimatedWakeTime.flatMap(personalInstant) {
+                    _wake = State(initialValue: value)
+                    _includeWake = State(initialValue: true)
+                }
+            }
+        case .weight: break
+        }
+    }
+
+    private var title: String {
+        switch route {
+        case .workout(let old, let plan):
+            plan != nil ? "Log planned workout" : old == nil ? "New workout" : "Edit workout"
+        case .weight: "Record weight"
+        case .morning: "Morning check-in"
+        }
+    }
+
+    private var canSave: Bool {
+        switch route {
+        case .weight: !weight.isEmpty
+        case .morning: energy != nil
+        case .workout: true
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                switch route {
+                case .workout: workout
+                case .weight: measurement
+                case .morning: morning
+                }
+            }
+            .safeAreaInset(edge: .bottom) {
+                Text(editorZone.identifier).font(.footnote).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity).padding(.vertical, 7).background(.bar)
+            }
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .scrollDismissesKeyboard(.interactively)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save", action: save).disabled(!canSave).accessibilityIdentifier(
+                        "personal.save")
+                }
+            }
+            .alert(
+                "Couldn’t save entry",
+                isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })
+            ) {
+                Button("OK") { error = nil }
+            } message: {
+                Text(error ?? "")
+            }
+        }
+        .environment(\.timeZone, editorZone)
+        .sheet(isPresented: $picking) {
+            ExercisePickerView(
+                recents: recentExercises,
+                favoriteIDs: Binding(
+                    get: { Set(favoriteList.split(separator: "|").map(String.init)) },
+                    set: { favoriteList = $0.sorted().joined(separator: "|") }),
+                existingIDs: Set(exercises.compactMap(\.catalogID))
+            ) { selected in
+                append(selected)
+                picking = false
+            } onCustom: { query, selected in
+                append(selected)
+                picking = false
+                custom = query
+            } onCancel: {
+                picking = false
+            }
+            .presentationDragIndicator(.visible)
+            .modifier(PersonalPrivacyShield())
+        }
+    }
+
+    private var recentExercises: [CatalogExercise] {
+        var seen = Set<String>()
+        return history.flatMap { $0.revision.exercises.compactMap(\.catalogID) }
+            .filter { seen.insert($0).inserted }
+            .compactMap { ExerciseCatalog.exercise(id: $0) }
+    }
+
+    private func append(_ records: [CatalogExercise]) {
+        exercises += records.map { PersonalExercise(name: $0.name, catalogID: $0.id) }
+    }
+
+    @ViewBuilder private var workout: some View {
+        Section("Session") {
+            Picker("Activity", selection: $activity) {
+                ForEach(
+                    [
+                        WorkoutActivity.strength, .walk, .run, .hybrid, .soccer, .stairStepper,
+                        .other,
+                    ], id: \.self
+                ) {
+                    Text(activityName($0)).tag($0)
+                }
+            }.accessibilityIdentifier("personal.activity")
+            Picker("How it felt", selection: $feeling) {
+                Text("Unspecified").tag(nil as WorkoutFeeling?)
+                ForEach([WorkoutFeeling.easy, .steady, .hard], id: \.self) { option in
+                    Text(option.rawValue.capitalized).tag(Optional(option))
+                }
+            }.accessibilityIdentifier("personal.feeling")
+            DatePicker("Started", selection: $instant, in: ...upperBound(retaining: storedStart))
+                .accessibilityIdentifier("personal.started")
+            LabeledContent("Minutes") {
+                TextField("Optional", text: $duration).multilineTextAlignment(.trailing)
+                    .keyboardType(.numberPad).accessibilityLabel("Minutes").accessibilityIdentifier(
+                        "personal.duration")
+            }
+        }
+        Section("Exercises") {
+            ForEach($exercises) { $exercise in
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text(exercise.name).font(.headline)
+                        Spacer()
+                        Button {
+                            exercises.removeAll { $0.id == exercise.id }
+                        } label: {
+                            Image(systemName: "minus.circle")
+                        }
+                        .buttonStyle(.borderless).frame(minWidth: 44, minHeight: 44)
+                        .accessibilityLabel("Remove " + exercise.name)
+                    }
+                    LabeledContent("Reps") {
+                        TextField("Optional", text: $exercise.repetitions).multilineTextAlignment(
+                            .trailing
+                        )
+                        .keyboardType(.numberPad).accessibilityLabel("Repetitions")
+                    }
+                    LabeledContent("Load (kg)") {
+                        TextField("Optional", text: $exercise.kilograms).multilineTextAlignment(
+                            .trailing
+                        )
+                        .keyboardType(.decimalPad).accessibilityLabel("Load in kilograms")
+                    }
+                }
+            }
+            Button {
+                picking = true
+            } label: {
+                Label("Add exercises", systemImage: "plus")
+            }
+            .accessibilityIdentifier("personal.exercise")
+            if custom != nil {
+                TextField(
+                    "Custom exercise name",
+                    text: Binding(get: { custom ?? "" }, set: { custom = $0 }))
+                Button("Add custom exercise") {
+                    exercises.append(
+                        .init(
+                            name: (custom ?? "").trimmingCharacters(in: .whitespacesAndNewlines),
+                            catalogID: nil))
+                    custom = nil
+                }.disabled((custom ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                Button("Cancel custom exercise") { custom = nil }
+            }
+        }
+    }
+
+    @ViewBuilder private var measurement: some View {
+        Section("Measurement") {
+            TextField("Weight", text: $weight).keyboardType(.decimalPad).accessibilityIdentifier(
+                "personal.weight")
+            Picker("Unit", selection: $unit) {
+                Text("Kilograms").tag(BodyWeightUnit.kg)
+                Text("Pounds").tag(BodyWeightUnit.lb)
+            }.pickerStyle(.segmented)
+            DatePicker("Measured", selection: $instant, in: ...journal.now())
+        }
+    }
+
+    @ViewBuilder private var morning: some View {
+        Section("Morning energy") {
+            Text(morningDay).font(.subheadline)
+            Picker("Energy", selection: $energy) {
+                ForEach(1...5, id: \.self) { rating in Text(String(rating)).tag(Optional(rating)) }
+            }.pickerStyle(.segmented).accessibilityIdentifier("personal.energy")
+            Text("1 is lowest. 5 is highest.").foregroundStyle(.secondary).font(.footnote)
+        }
+        Section("Sleep estimates") {
+            Toggle("Include bedtime", isOn: $includeBed).accessibilityIdentifier(
+                "personal.includeBed")
+            if includeBed {
+                DatePicker(
+                    "Estimated bedtime", selection: $bed,
+                    in: ...upperBound(retaining: storedMorning?.estimatedBedtime))
+            }
+            Toggle("Include wake time", isOn: $includeWake).accessibilityIdentifier(
+                "personal.includeWake")
+            if includeWake {
+                DatePicker(
+                    "Estimated wake time", selection: $wake,
+                    in: ...upperBound(retaining: storedMorning?.estimatedWakeTime))
+            }
+        }
+    }
+
+    private var morningDay: String {
+        if case .morning(let old) = route, let old { return old.entry.morningDay }
+        return SleepEnergyCalendar.dayString(instant, zone: editorZone)
+    }
+
+    private func timestamp(_ date: Date) -> String {
+        let formatter = ISO8601DateFormatter()
+        formatter.timeZone = editorZone
+        return formatter.string(from: date)
+    }
+
+    private var storedStart: String? {
+        if case .workout(let old, _) = route { return old?.revision.startedAt }
+        return nil
+    }
+
+    private var storedMorning: SleepEnergyEntry? {
+        if case .morning(let old) = route { return old?.entry }
+        return nil
+    }
+
+    private func upperBound(retaining stored: String?) -> Date {
+        let now = journal.now()
+        return max(now, stored.flatMap(personalInstant) ?? now)
+    }
+
+    private func checkedTimestamp(_ date: Date, retaining stored: String?, asOf now: Date) throws
+        -> String
+    {
+        if let stored, personalInstant(stored) == date { return stored }
+        guard date <= now else {
+            throw WorkoutError("future-entry", "Choose a time at or before the current time.")
+        }
+        return timestamp(date)
+    }
+
+    private func save() {
+        do {
+            let captured = journal.now()
+            switch route {
+            case .workout(let old, let plan):
+                guard custom == nil else {
+                    throw WorkoutError(
+                        "unfinished", "Add or cancel the custom exercise before saving.")
+                }
+                let minutes = Int(duration)
+                guard duration.isEmpty || (minutes ?? 0) > 0 else {
+                    throw WorkoutError("duration", "Enter a positive whole number of minutes.")
+                }
+                let rows = try exercises.map { try $0.value() }
+                let stamp = try checkedTimestamp(instant, retaining: storedStart, asOf: captured)
+                let command: WorkoutCommand
+                if let old {
+                    let prior = old.revision
+                    if activity == prior.activity, stamp == prior.startedAt,
+                        minutes == prior.durationMinutes,
+                        rows == prior.exercises, feeling == prior.feeling
+                    {
+                        onSave()
+                        return
+                    }
+                    command = try .correctManual(
+                        commandId: actionID, sessionId: old.id,
+                        expectedRevision: old.revision.version,
+                        activity: activity, startedAt: stamp, durationMinutes: minutes,
+                        exercises: rows, feeling: feeling)
+                } else {
+                    command = try .saveManual(
+                        commandId: actionID, sessionId: entryID, activity: activity,
+                        startedAt: stamp, durationMinutes: minutes, exercises: rows,
+                        feeling: feeling)
+                }
+                if let plan {
+                    _ = try journal.complete(plan, workout: command, actionID: planActionID)
+                } else {
+                    _ = try journal.apply(command)
+                }
+            case .weight:
+                let entry = try BodyWeightEntry(
+                    measurementID: entryID,
+                    measuredAt: checkedTimestamp(instant, retaining: nil, asOf: captured),
+                    measuredDay: SleepEnergyCalendar.dayString(instant, zone: editorZone),
+                    timeZone: PersonalJournal.storedZoneID(editorZone),
+                    value: weight.replacingOccurrences(of: ",", with: "."), unit: unit)
+                _ = try journal.apply(BodyWeightCommand.record(actionID: actionID, entry: entry))
+            case .morning(let old):
+                guard let energy else { return }
+                let day = morningDay
+                let entry = try SleepEnergyEntry(
+                    morningDay: day,
+                    timeZone: old?.entry.timeZone ?? PersonalJournal.storedZoneID(editorZone),
+                    energy: energy,
+                    estimatedBedtime: includeBed
+                        ? checkedTimestamp(
+                            bed, retaining: old?.entry.estimatedBedtime, asOf: captured) : nil,
+                    estimatedWakeTime: includeWake
+                        ? checkedTimestamp(
+                            wake, retaining: old?.entry.estimatedWakeTime, asOf: captured) : nil)
+                let command: SleepEnergyCommand
+                if let old {
+                    if old.entry == entry {
+                        onSave()
+                        return
+                    }
+                    command = try .correct(
+                        actionID: actionID, morningDay: day, expectedRevision: old.revision,
+                        entry: entry)
+                } else {
+                    command = try .record(actionID: actionID, entry: entry)
+                }
+                _ = try journal.apply(command)
+            }
+            onSave()
+        } catch { self.error = personalMessage(error) }
+    }
+}

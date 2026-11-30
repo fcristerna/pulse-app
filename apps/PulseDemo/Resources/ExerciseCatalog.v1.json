@@ -1,0 +1,2205 @@
+{
+  "schemaVersion": 1,
+  "catalogVersion": "1.0.0",
+  "source": {
+    "kind": "curated-descriptive-nomenclature",
+    "description": "Curated English exercise names and English/Spanish search aliases for explicit user selection. Descriptive categories are not technique, dosing, safety, or clinical validation. Artwork references carry no licensing claim; asset provenance is maintained separately."
+  },
+  "equipmentFacets": [
+    {
+      "id": "dumbbell",
+      "name": "Dumbbells",
+      "aliases": {
+        "en": [
+          "dumbbell"
+        ],
+        "es": [
+          "mancuernas",
+          "mancuerna"
+        ]
+      }
+    },
+    {
+      "id": "kettlebell",
+      "name": "Kettlebell",
+      "aliases": {
+        "en": [
+          "kettlebells"
+        ],
+        "es": [
+          "pesa rusa",
+          "pesas rusas"
+        ]
+      }
+    },
+    {
+      "id": "barbell",
+      "name": "Barbell",
+      "aliases": {
+        "en": [
+          "bar"
+        ],
+        "es": [
+          "barra"
+        ]
+      }
+    },
+    {
+      "id": "machine",
+      "name": "Strength machine",
+      "aliases": {
+        "en": [
+          "weight machine"
+        ],
+        "es": [
+          "máquina de fuerza"
+        ]
+      }
+    },
+    {
+      "id": "cable-machine",
+      "name": "Cable machine",
+      "aliases": {
+        "en": [
+          "cable",
+          "pulley"
+        ],
+        "es": [
+          "polea",
+          "máquina de poleas"
+        ]
+      }
+    },
+    {
+      "id": "lever-machine",
+      "name": "Lever machine",
+      "aliases": {
+        "en": [
+          "plate loaded machine"
+        ],
+        "es": [
+          "máquina de palancas",
+          "máquina de discos"
+        ]
+      }
+    },
+    {
+      "id": "bodyweight",
+      "name": "Bodyweight / no equipment",
+      "aliases": {
+        "en": [
+          "body weight",
+          "no equipment"
+        ],
+        "es": [
+          "peso corporal",
+          "sin equipo"
+        ]
+      }
+    },
+    {
+      "id": "band",
+      "name": "Resistance band",
+      "aliases": {
+        "en": [
+          "band",
+          "elastic band"
+        ],
+        "es": [
+          "banda elástica",
+          "liga de resistencia"
+        ]
+      }
+    },
+    {
+      "id": "sled",
+      "name": "Sled",
+      "aliases": {
+        "en": [],
+        "es": [
+          "trineo"
+        ]
+      }
+    },
+    {
+      "id": "treadmill",
+      "name": "Treadmill",
+      "aliases": {
+        "en": [],
+        "es": [
+          "caminadora",
+          "cinta de correr"
+        ]
+      }
+    },
+    {
+      "id": "stationary-bike",
+      "name": "Stationary bike",
+      "aliases": {
+        "en": [
+          "exercise bike"
+        ],
+        "es": [
+          "bicicleta estática",
+          "bicicleta fija"
+        ]
+      }
+    },
+    {
+      "id": "rowing-ergometer",
+      "name": "Rowing ergometer",
+      "aliases": {
+        "en": [
+          "rowing machine"
+        ],
+        "es": [
+          "ergómetro de remo",
+          "remadora"
+        ]
+      }
+    },
+    {
+      "id": "ski-ergometer",
+      "name": "Ski ergometer",
+      "aliases": {
+        "en": [
+          "ski machine"
+        ],
+        "es": [
+          "ergómetro de esquí"
+        ]
+      }
+    },
+    {
+      "id": "stair-climber",
+      "name": "Stair climber",
+      "aliases": {
+        "en": [
+          "stair machine"
+        ],
+        "es": [
+          "escaladora"
+        ]
+      }
+    }
+  ],
+  "muscleFacets": [
+    {
+      "id": "chest",
+      "name": "Chest",
+      "aliases": {
+        "en": [
+          "pectorals"
+        ],
+        "es": [
+          "pecho",
+          "pectorales"
+        ]
+      }
+    },
+    {
+      "id": "back",
+      "name": "Back",
+      "aliases": {
+        "en": [
+          "lats",
+          "dorsal"
+        ],
+        "es": [
+          "espalda",
+          "dorsales"
+        ]
+      }
+    },
+    {
+      "id": "shoulders",
+      "name": "Shoulders",
+      "aliases": {
+        "en": [
+          "deltoids"
+        ],
+        "es": [
+          "hombros",
+          "deltoides"
+        ]
+      }
+    },
+    {
+      "id": "triceps",
+      "name": "Triceps",
+      "aliases": {
+        "en": [],
+        "es": [
+          "tríceps"
+        ]
+      }
+    },
+    {
+      "id": "biceps",
+      "name": "Biceps",
+      "aliases": {
+        "en": [],
+        "es": [
+          "bíceps"
+        ]
+      }
+    },
+    {
+      "id": "legs",
+      "name": "Legs",
+      "aliases": {
+        "en": [
+          "lower body"
+        ],
+        "es": [
+          "piernas",
+          "tren inferior"
+        ]
+      }
+    },
+    {
+      "id": "quads",
+      "name": "Quadriceps",
+      "aliases": {
+        "en": [
+          "quads"
+        ],
+        "es": [
+          "cuádriceps"
+        ]
+      }
+    },
+    {
+      "id": "hamstrings",
+      "name": "Hamstrings",
+      "aliases": {
+        "en": [],
+        "es": [
+          "isquiotibiales",
+          "femorales"
+        ]
+      }
+    },
+    {
+      "id": "glutes",
+      "name": "Glutes",
+      "aliases": {
+        "en": [
+          "gluteals"
+        ],
+        "es": [
+          "glúteos"
+        ]
+      }
+    },
+    {
+      "id": "calves",
+      "name": "Calves",
+      "aliases": {
+        "en": [],
+        "es": [
+          "pantorrillas",
+          "gemelos"
+        ]
+      }
+    },
+    {
+      "id": "core",
+      "name": "Core",
+      "aliases": {
+        "en": [
+          "abdominals"
+        ],
+        "es": [
+          "abdomen",
+          "abdominales",
+          "zona media"
+        ]
+      }
+    },
+    {
+      "id": "full-body",
+      "name": "Full body",
+      "aliases": {
+        "en": [],
+        "es": [
+          "cuerpo completo"
+        ]
+      }
+    }
+  ],
+  "exercises": [
+    {
+      "id": "goblet-squat",
+      "name": "Goblet Squat",
+      "equipment": "Dumbbell / Kettlebell",
+      "muscleGroup": "Legs",
+      "movementFamily": "legs",
+      "equipmentFacetIDs": [
+        "dumbbell",
+        "kettlebell"
+      ],
+      "muscleFacetIDs": [
+        "legs",
+        "quads",
+        "glutes"
+      ],
+      "aliases": {
+        "en": [
+          "goblet squats"
+        ],
+        "es": [
+          "sentadilla goblet",
+          "sentadilla copa",
+          "sentadilla con mancuerna al pecho"
+        ],
+        "es-MX": [
+          "sentadilla tipo copa"
+        ]
+      },
+      "illustration": "exercise-art-goblet-squat"
+    },
+    {
+      "id": "seated-cable-row",
+      "name": "Seated Cable Row",
+      "equipment": "Cable machine",
+      "muscleGroup": "Back",
+      "movementFamily": "pull",
+      "equipmentFacetIDs": [
+        "machine",
+        "cable-machine"
+      ],
+      "muscleFacetIDs": [
+        "back"
+      ],
+      "aliases": {
+        "en": [
+          "seated cable rows",
+          "cable seated row"
+        ],
+        "es": [
+          "remo sentado en polea",
+          "remo en polea sentado"
+        ],
+        "es-MX": [
+          "remo sentado con polea"
+        ]
+      },
+      "illustration": "exercise-art-seated-cable-row"
+    },
+    {
+      "id": "lat-pulldown",
+      "name": "Lat Pulldown",
+      "equipment": "Cable machine",
+      "muscleGroup": "Back",
+      "movementFamily": "pull",
+      "equipmentFacetIDs": [
+        "machine",
+        "cable-machine"
+      ],
+      "muscleFacetIDs": [
+        "back"
+      ],
+      "aliases": {
+        "en": [
+          "lat pull down"
+        ],
+        "es": [
+          "jalón al pecho",
+          "jalón dorsal",
+          "jalón en polea"
+        ],
+        "es-MX": [
+          "jalón al frente"
+        ]
+      },
+      "illustration": "exercise-art-lat-pulldown"
+    },
+    {
+      "id": "seated-lever-row",
+      "name": "Seated Lever Row",
+      "equipment": "Lever machine",
+      "muscleGroup": "Back",
+      "movementFamily": "pull",
+      "equipmentFacetIDs": [
+        "machine",
+        "lever-machine"
+      ],
+      "muscleFacetIDs": [
+        "back"
+      ],
+      "aliases": {
+        "en": [
+          "seated lever machine row"
+        ],
+        "es": [
+          "remo sentado en máquina de palancas",
+          "remo en máquina de palanca"
+        ],
+        "es-MX": [
+          "remo con palancas sentado"
+        ]
+      }
+    },
+    {
+      "id": "rowing-ergometer",
+      "name": "Indoor Rowing",
+      "equipment": "Rowing ergometer",
+      "muscleGroup": "Full body",
+      "movementFamily": "cardio",
+      "equipmentFacetIDs": [
+        "rowing-ergometer"
+      ],
+      "muscleFacetIDs": [
+        "full-body"
+      ],
+      "aliases": {
+        "en": [
+          "rowing machine",
+          "rowing ergometer"
+        ],
+        "es": [
+          "remo indoor",
+          "remo en ergómetro",
+          "máquina de remo"
+        ],
+        "es-MX": [
+          "remo en remadora"
+        ]
+      }
+    },
+    {
+      "id": "barbell-bench-press",
+      "name": "Barbell Bench Press",
+      "equipment": "Barbell",
+      "muscleGroup": "Chest",
+      "movementFamily": "push",
+      "equipmentFacetIDs": [
+        "barbell"
+      ],
+      "muscleFacetIDs": [
+        "chest",
+        "triceps"
+      ],
+      "aliases": {
+        "en": [
+          "barbell chest press"
+        ],
+        "es": [
+          "press de banca con barra",
+          "press banca barra"
+        ],
+        "es-MX": [
+          "press de pecho en banca"
+        ]
+      },
+      "illustration": "exercise-art-barbell-bench-press"
+    },
+    {
+      "id": "dumbbell-overhead-press",
+      "name": "Dumbbell Overhead Press",
+      "equipment": "Dumbbells",
+      "muscleGroup": "Shoulders",
+      "movementFamily": "push",
+      "equipmentFacetIDs": [
+        "dumbbell"
+      ],
+      "muscleFacetIDs": [
+        "shoulders",
+        "triceps"
+      ],
+      "aliases": {
+        "en": [
+          "dumbbell shoulder press"
+        ],
+        "es": [
+          "press de hombros con mancuernas",
+          "press militar con mancuernas"
+        ],
+        "es-MX": [
+          "press militar mancuernas"
+        ]
+      }
+    },
+    {
+      "id": "dumbbell-romanian-deadlift",
+      "name": "Dumbbell Romanian Deadlift",
+      "equipment": "Dumbbells",
+      "muscleGroup": "Hamstrings",
+      "movementFamily": "legs",
+      "equipmentFacetIDs": [
+        "dumbbell"
+      ],
+      "muscleFacetIDs": [
+        "hamstrings",
+        "glutes"
+      ],
+      "aliases": {
+        "en": [
+          "romanian dumbbell deadlift",
+          "dumbbell rdl"
+        ],
+        "es": [
+          "peso muerto rumano con mancuernas"
+        ],
+        "es-MX": [
+          "rumano con mancuernas"
+        ]
+      },
+      "illustration": "exercise-art-dumbbell-romanian-deadlift"
+    },
+    {
+      "id": "cable-triceps-pushdown",
+      "name": "Cable Triceps Pushdown",
+      "equipment": "Cable machine",
+      "muscleGroup": "Triceps",
+      "movementFamily": "push",
+      "equipmentFacetIDs": [
+        "machine",
+        "cable-machine"
+      ],
+      "muscleFacetIDs": [
+        "triceps"
+      ],
+      "aliases": {
+        "en": [
+          "triceps cable pushdown"
+        ],
+        "es": [
+          "extensión de tríceps en polea",
+          "tríceps en polea"
+        ],
+        "es-MX": [
+          "jalón de tríceps"
+        ]
+      }
+    },
+    {
+      "id": "dumbbell-biceps-curl",
+      "name": "Dumbbell Biceps Curl",
+      "equipment": "Dumbbells",
+      "muscleGroup": "Biceps",
+      "movementFamily": "pull",
+      "equipmentFacetIDs": [
+        "dumbbell"
+      ],
+      "muscleFacetIDs": [
+        "biceps"
+      ],
+      "aliases": {
+        "en": [
+          "dumbbell curl"
+        ],
+        "es": [
+          "curl de bíceps con mancuernas",
+          "curl mancuernas"
+        ],
+        "es-MX": [
+          "bíceps con mancuernas"
+        ]
+      },
+      "illustration": "exercise-art-dumbbell-biceps-curl"
+    },
+    {
+      "id": "dumbbell-bench-press",
+      "name": "Dumbbell Bench Press",
+      "equipment": "Dumbbells",
+      "muscleGroup": "Chest",
+      "movementFamily": "push",
+      "equipmentFacetIDs": [
+        "dumbbell"
+      ],
+      "muscleFacetIDs": [
+        "chest",
+        "triceps"
+      ],
+      "aliases": {
+        "en": [
+          "dumbbell chest press",
+          "db bench press"
+        ],
+        "es": [
+          "press de banca con mancuernas"
+        ],
+        "es-MX": [
+          "press plano con mancuernas"
+        ]
+      },
+      "illustration": "exercise-art-dumbbell-bench-press"
+    },
+    {
+      "id": "incline-dumbbell-bench-press",
+      "name": "Incline Dumbbell Bench Press",
+      "equipment": "Dumbbells",
+      "muscleGroup": "Chest",
+      "movementFamily": "push",
+      "equipmentFacetIDs": [
+        "dumbbell"
+      ],
+      "muscleFacetIDs": [
+        "chest",
+        "shoulders"
+      ],
+      "aliases": {
+        "en": [
+          "incline dumbbell press"
+        ],
+        "es": [
+          "press inclinado con mancuernas"
+        ],
+        "es-MX": [
+          "press de pecho inclinado con mancuernas"
+        ]
+      }
+    },
+    {
+      "id": "incline-barbell-bench-press",
+      "name": "Incline Barbell Bench Press",
+      "equipment": "Barbell",
+      "muscleGroup": "Chest",
+      "movementFamily": "push",
+      "equipmentFacetIDs": [
+        "barbell"
+      ],
+      "muscleFacetIDs": [
+        "chest",
+        "shoulders"
+      ],
+      "aliases": {
+        "en": [
+          "incline barbell press"
+        ],
+        "es": [
+          "press de banca inclinado con barra"
+        ],
+        "es-MX": [
+          "press inclinado con barra"
+        ]
+      }
+    },
+    {
+      "id": "machine-chest-press",
+      "name": "Machine Chest Press",
+      "equipment": "Strength machine",
+      "muscleGroup": "Chest",
+      "movementFamily": "push",
+      "equipmentFacetIDs": [
+        "machine"
+      ],
+      "muscleFacetIDs": [
+        "chest",
+        "triceps"
+      ],
+      "aliases": {
+        "en": [
+          "chest press machine"
+        ],
+        "es": [
+          "press de pecho en máquina"
+        ],
+        "es-MX": [
+          "máquina de pecho"
+        ]
+      }
+    },
+    {
+      "id": "push-up",
+      "name": "Push-up",
+      "equipment": "Bodyweight",
+      "muscleGroup": "Chest",
+      "movementFamily": "push",
+      "equipmentFacetIDs": [
+        "bodyweight"
+      ],
+      "muscleFacetIDs": [
+        "chest",
+        "triceps"
+      ],
+      "aliases": {
+        "en": [
+          "push ups",
+          "press up"
+        ],
+        "es": [
+          "flexión de brazos",
+          "flexiones de pecho"
+        ],
+        "es-MX": [
+          "lagartijas",
+          "lagartija"
+        ]
+      },
+      "illustration": "exercise-art-push-up"
+    },
+    {
+      "id": "cable-chest-fly",
+      "name": "Cable Chest Fly",
+      "equipment": "Cable machine",
+      "muscleGroup": "Chest",
+      "movementFamily": "push",
+      "equipmentFacetIDs": [
+        "machine",
+        "cable-machine"
+      ],
+      "muscleFacetIDs": [
+        "chest"
+      ],
+      "aliases": {
+        "en": [
+          "cable fly",
+          "cable crossover"
+        ],
+        "es": [
+          "aperturas de pecho en polea",
+          "cruce de poleas"
+        ],
+        "es-MX": [
+          "cristos en polea"
+        ]
+      }
+    },
+    {
+      "id": "barbell-overhead-press",
+      "name": "Barbell Overhead Press",
+      "equipment": "Barbell",
+      "muscleGroup": "Shoulders",
+      "movementFamily": "push",
+      "equipmentFacetIDs": [
+        "barbell"
+      ],
+      "muscleFacetIDs": [
+        "shoulders",
+        "triceps"
+      ],
+      "aliases": {
+        "en": [
+          "barbell shoulder press",
+          "military press"
+        ],
+        "es": [
+          "press militar con barra",
+          "press de hombros con barra"
+        ],
+        "es-MX": [
+          "press militar"
+        ]
+      }
+    },
+    {
+      "id": "machine-shoulder-press",
+      "name": "Machine Shoulder Press",
+      "equipment": "Strength machine",
+      "muscleGroup": "Shoulders",
+      "movementFamily": "push",
+      "equipmentFacetIDs": [
+        "machine"
+      ],
+      "muscleFacetIDs": [
+        "shoulders",
+        "triceps"
+      ],
+      "aliases": {
+        "en": [
+          "shoulder press machine"
+        ],
+        "es": [
+          "press de hombros en máquina"
+        ],
+        "es-MX": [
+          "máquina de hombro"
+        ]
+      }
+    },
+    {
+      "id": "dumbbell-lateral-raise",
+      "name": "Dumbbell Lateral Raise",
+      "equipment": "Dumbbells",
+      "muscleGroup": "Shoulders",
+      "movementFamily": "push",
+      "equipmentFacetIDs": [
+        "dumbbell"
+      ],
+      "muscleFacetIDs": [
+        "shoulders"
+      ],
+      "aliases": {
+        "en": [
+          "dumbbell side raise"
+        ],
+        "es": [
+          "elevaciones laterales con mancuernas"
+        ],
+        "es-MX": [
+          "laterales con mancuernas"
+        ]
+      },
+      "illustration": "exercise-art-dumbbell-lateral-raise"
+    },
+    {
+      "id": "cable-lateral-raise",
+      "name": "Cable Lateral Raise",
+      "equipment": "Cable machine",
+      "muscleGroup": "Shoulders",
+      "movementFamily": "push",
+      "equipmentFacetIDs": [
+        "machine",
+        "cable-machine"
+      ],
+      "muscleFacetIDs": [
+        "shoulders"
+      ],
+      "aliases": {
+        "en": [
+          "cable side raise"
+        ],
+        "es": [
+          "elevación lateral en polea"
+        ],
+        "es-MX": [
+          "laterales en polea"
+        ]
+      }
+    },
+    {
+      "id": "overhead-cable-triceps-extension",
+      "name": "Overhead Cable Triceps Extension",
+      "equipment": "Cable machine",
+      "muscleGroup": "Triceps",
+      "movementFamily": "push",
+      "equipmentFacetIDs": [
+        "machine",
+        "cable-machine"
+      ],
+      "muscleFacetIDs": [
+        "triceps"
+      ],
+      "aliases": {
+        "en": [
+          "cable overhead triceps extension"
+        ],
+        "es": [
+          "extensión de tríceps sobre la cabeza en polea"
+        ],
+        "es-MX": [
+          "tríceps por encima de la cabeza en polea"
+        ]
+      }
+    },
+    {
+      "id": "dumbbell-overhead-triceps-extension",
+      "name": "Dumbbell Overhead Triceps Extension",
+      "equipment": "Dumbbells",
+      "muscleGroup": "Triceps",
+      "movementFamily": "push",
+      "equipmentFacetIDs": [
+        "dumbbell"
+      ],
+      "muscleFacetIDs": [
+        "triceps"
+      ],
+      "aliases": {
+        "en": [
+          "overhead dumbbell triceps extension"
+        ],
+        "es": [
+          "extensión de tríceps sobre la cabeza con mancuerna"
+        ],
+        "es-MX": [
+          "copa de tríceps con mancuerna"
+        ]
+      }
+    },
+    {
+      "id": "assisted-dip",
+      "name": "Assisted Dip",
+      "equipment": "Strength machine",
+      "muscleGroup": "Triceps",
+      "movementFamily": "push",
+      "equipmentFacetIDs": [
+        "machine"
+      ],
+      "muscleFacetIDs": [
+        "triceps",
+        "chest"
+      ],
+      "aliases": {
+        "en": [
+          "assisted dips",
+          "assisted parallel bar dip"
+        ],
+        "es": [
+          "fondos asistidos en máquina"
+        ],
+        "es-MX": [
+          "fondos en máquina asistida"
+        ]
+      }
+    },
+    {
+      "id": "dumbbell-floor-press",
+      "name": "Dumbbell Floor Press",
+      "equipment": "Dumbbells",
+      "muscleGroup": "Chest",
+      "movementFamily": "push",
+      "equipmentFacetIDs": [
+        "dumbbell"
+      ],
+      "muscleFacetIDs": [
+        "chest",
+        "triceps"
+      ],
+      "aliases": {
+        "en": [
+          "floor press with dumbbells"
+        ],
+        "es": [
+          "press de pecho en el suelo con mancuernas"
+        ],
+        "es-MX": [
+          "press en piso con mancuernas"
+        ]
+      }
+    },
+    {
+      "id": "one-arm-dumbbell-row",
+      "name": "One-arm Dumbbell Row",
+      "equipment": "Dumbbell",
+      "muscleGroup": "Back",
+      "movementFamily": "pull",
+      "equipmentFacetIDs": [
+        "dumbbell"
+      ],
+      "muscleFacetIDs": [
+        "back",
+        "biceps"
+      ],
+      "aliases": {
+        "en": [
+          "single arm dumbbell row",
+          "one arm db row"
+        ],
+        "es": [
+          "remo con mancuerna a una mano"
+        ],
+        "es-MX": [
+          "remo con mancuerna unilateral"
+        ]
+      },
+      "illustration": "exercise-art-one-arm-dumbbell-row"
+    },
+    {
+      "id": "barbell-bent-over-row",
+      "name": "Barbell Bent-over Row",
+      "equipment": "Barbell",
+      "muscleGroup": "Back",
+      "movementFamily": "pull",
+      "equipmentFacetIDs": [
+        "barbell"
+      ],
+      "muscleFacetIDs": [
+        "back",
+        "biceps"
+      ],
+      "aliases": {
+        "en": [
+          "bent over barbell row"
+        ],
+        "es": [
+          "remo inclinado con barra"
+        ],
+        "es-MX": [
+          "remo con barra inclinado"
+        ]
+      }
+    },
+    {
+      "id": "chest-supported-dumbbell-row",
+      "name": "Chest-supported Dumbbell Row",
+      "equipment": "Dumbbells",
+      "muscleGroup": "Back",
+      "movementFamily": "pull",
+      "equipmentFacetIDs": [
+        "dumbbell"
+      ],
+      "muscleFacetIDs": [
+        "back",
+        "biceps"
+      ],
+      "aliases": {
+        "en": [
+          "incline bench dumbbell row"
+        ],
+        "es": [
+          "remo con mancuernas con pecho apoyado"
+        ],
+        "es-MX": [
+          "remo con pecho en banca inclinada"
+        ]
+      }
+    },
+    {
+      "id": "assisted-pull-up",
+      "name": "Assisted Pull-up",
+      "equipment": "Strength machine",
+      "muscleGroup": "Back",
+      "movementFamily": "pull",
+      "equipmentFacetIDs": [
+        "machine"
+      ],
+      "muscleFacetIDs": [
+        "back",
+        "biceps"
+      ],
+      "aliases": {
+        "en": [
+          "assisted pull ups"
+        ],
+        "es": [
+          "dominadas asistidas en máquina"
+        ],
+        "es-MX": [
+          "dominada asistida"
+        ]
+      }
+    },
+    {
+      "id": "pull-up",
+      "name": "Pull-up",
+      "equipment": "Pull-up bar",
+      "muscleGroup": "Back",
+      "movementFamily": "pull",
+      "equipmentFacetIDs": [
+        "bodyweight"
+      ],
+      "muscleFacetIDs": [
+        "back",
+        "biceps"
+      ],
+      "aliases": {
+        "en": [
+          "pull ups"
+        ],
+        "es": [
+          "dominadas"
+        ],
+        "es-MX": [
+          "dominada"
+        ]
+      },
+      "illustration": "exercise-art-pull-up"
+    },
+    {
+      "id": "cable-face-pull",
+      "name": "Cable Face Pull",
+      "equipment": "Cable machine",
+      "muscleGroup": "Shoulders",
+      "movementFamily": "pull",
+      "equipmentFacetIDs": [
+        "machine",
+        "cable-machine"
+      ],
+      "muscleFacetIDs": [
+        "shoulders",
+        "back"
+      ],
+      "aliases": {
+        "en": [
+          "face pull"
+        ],
+        "es": [
+          "tirón a la cara en polea"
+        ],
+        "es-MX": [
+          "jalón a la cara con cuerda"
+        ]
+      }
+    },
+    {
+      "id": "straight-arm-cable-pulldown",
+      "name": "Straight-arm Cable Pulldown",
+      "equipment": "Cable machine",
+      "muscleGroup": "Back",
+      "movementFamily": "pull",
+      "equipmentFacetIDs": [
+        "machine",
+        "cable-machine"
+      ],
+      "muscleFacetIDs": [
+        "back"
+      ],
+      "aliases": {
+        "en": [
+          "straight arm pulldown",
+          "cable pullover"
+        ],
+        "es": [
+          "jalón en polea con brazos rectos"
+        ],
+        "es-MX": [
+          "pullover en polea"
+        ]
+      }
+    },
+    {
+      "id": "reverse-pec-deck",
+      "name": "Reverse Pec Deck",
+      "equipment": "Strength machine",
+      "muscleGroup": "Shoulders",
+      "movementFamily": "pull",
+      "equipmentFacetIDs": [
+        "machine"
+      ],
+      "muscleFacetIDs": [
+        "shoulders",
+        "back"
+      ],
+      "aliases": {
+        "en": [
+          "reverse fly machine",
+          "rear delt machine"
+        ],
+        "es": [
+          "aperturas inversas en máquina"
+        ],
+        "es-MX": [
+          "peck deck inverso"
+        ]
+      }
+    },
+    {
+      "id": "barbell-biceps-curl",
+      "name": "Barbell Biceps Curl",
+      "equipment": "Barbell",
+      "muscleGroup": "Biceps",
+      "movementFamily": "pull",
+      "equipmentFacetIDs": [
+        "barbell"
+      ],
+      "muscleFacetIDs": [
+        "biceps"
+      ],
+      "aliases": {
+        "en": [
+          "barbell curl"
+        ],
+        "es": [
+          "curl de bíceps con barra"
+        ],
+        "es-MX": [
+          "curl con barra"
+        ]
+      }
+    },
+    {
+      "id": "dumbbell-hammer-curl",
+      "name": "Dumbbell Hammer Curl",
+      "equipment": "Dumbbells",
+      "muscleGroup": "Biceps",
+      "movementFamily": "pull",
+      "equipmentFacetIDs": [
+        "dumbbell"
+      ],
+      "muscleFacetIDs": [
+        "biceps"
+      ],
+      "aliases": {
+        "en": [
+          "hammer curls"
+        ],
+        "es": [
+          "curl martillo con mancuernas"
+        ],
+        "es-MX": [
+          "martillos con mancuernas"
+        ]
+      }
+    },
+    {
+      "id": "incline-dumbbell-curl",
+      "name": "Incline Dumbbell Curl",
+      "equipment": "Dumbbells",
+      "muscleGroup": "Biceps",
+      "movementFamily": "pull",
+      "equipmentFacetIDs": [
+        "dumbbell"
+      ],
+      "muscleFacetIDs": [
+        "biceps"
+      ],
+      "aliases": {
+        "en": [
+          "incline bench biceps curl"
+        ],
+        "es": [
+          "curl de bíceps en banco inclinado"
+        ],
+        "es-MX": [
+          "curl inclinado con mancuernas"
+        ]
+      }
+    },
+    {
+      "id": "cable-biceps-curl",
+      "name": "Cable Biceps Curl",
+      "equipment": "Cable machine",
+      "muscleGroup": "Biceps",
+      "movementFamily": "pull",
+      "equipmentFacetIDs": [
+        "machine",
+        "cable-machine"
+      ],
+      "muscleFacetIDs": [
+        "biceps"
+      ],
+      "aliases": {
+        "en": [
+          "cable curl"
+        ],
+        "es": [
+          "curl de bíceps en polea"
+        ],
+        "es-MX": [
+          "bíceps en polea"
+        ]
+      }
+    },
+    {
+      "id": "barbell-back-squat",
+      "name": "Barbell Back Squat",
+      "equipment": "Barbell",
+      "muscleGroup": "Legs",
+      "movementFamily": "legs",
+      "equipmentFacetIDs": [
+        "barbell"
+      ],
+      "muscleFacetIDs": [
+        "legs",
+        "quads",
+        "glutes"
+      ],
+      "aliases": {
+        "en": [
+          "back squat"
+        ],
+        "es": [
+          "sentadilla trasera con barra"
+        ],
+        "es-MX": [
+          "sentadilla con barra atrás"
+        ]
+      },
+      "illustration": "exercise-art-barbell-back-squat"
+    },
+    {
+      "id": "barbell-front-squat",
+      "name": "Barbell Front Squat",
+      "equipment": "Barbell",
+      "muscleGroup": "Quadriceps",
+      "movementFamily": "legs",
+      "equipmentFacetIDs": [
+        "barbell"
+      ],
+      "muscleFacetIDs": [
+        "legs",
+        "quads",
+        "glutes"
+      ],
+      "aliases": {
+        "en": [
+          "front squat"
+        ],
+        "es": [
+          "sentadilla frontal con barra"
+        ],
+        "es-MX": [
+          "sentadilla con barra al frente"
+        ]
+      }
+    },
+    {
+      "id": "bodyweight-squat",
+      "name": "Bodyweight Squat",
+      "equipment": "Bodyweight",
+      "muscleGroup": "Legs",
+      "movementFamily": "legs",
+      "equipmentFacetIDs": [
+        "bodyweight"
+      ],
+      "muscleFacetIDs": [
+        "legs",
+        "quads",
+        "glutes"
+      ],
+      "aliases": {
+        "en": [
+          "air squat"
+        ],
+        "es": [
+          "sentadilla con peso corporal"
+        ],
+        "es-MX": [
+          "sentadilla sin peso"
+        ]
+      }
+    },
+    {
+      "id": "leg-press",
+      "name": "Leg Press",
+      "equipment": "Strength machine",
+      "muscleGroup": "Quadriceps",
+      "movementFamily": "legs",
+      "equipmentFacetIDs": [
+        "machine"
+      ],
+      "muscleFacetIDs": [
+        "legs",
+        "quads",
+        "glutes"
+      ],
+      "aliases": {
+        "en": [
+          "leg press machine"
+        ],
+        "es": [
+          "prensa de piernas"
+        ],
+        "es-MX": [
+          "prensa para pierna"
+        ]
+      },
+      "illustration": "exercise-art-leg-press"
+    },
+    {
+      "id": "hack-squat",
+      "name": "Hack Squat",
+      "equipment": "Strength machine",
+      "muscleGroup": "Quadriceps",
+      "movementFamily": "legs",
+      "equipmentFacetIDs": [
+        "machine"
+      ],
+      "muscleFacetIDs": [
+        "legs",
+        "quads"
+      ],
+      "aliases": {
+        "en": [
+          "hack squat machine"
+        ],
+        "es": [
+          "sentadilla hack en máquina"
+        ],
+        "es-MX": [
+          "sentadilla en hack"
+        ]
+      }
+    },
+    {
+      "id": "dumbbell-forward-lunge",
+      "name": "Dumbbell Forward Lunge",
+      "equipment": "Dumbbells",
+      "muscleGroup": "Legs",
+      "movementFamily": "legs",
+      "equipmentFacetIDs": [
+        "dumbbell"
+      ],
+      "muscleFacetIDs": [
+        "legs",
+        "quads",
+        "glutes"
+      ],
+      "aliases": {
+        "en": [
+          "forward lunge with dumbbells"
+        ],
+        "es": [
+          "zancada al frente con mancuernas"
+        ],
+        "es-MX": [
+          "desplante al frente con mancuernas"
+        ]
+      }
+    },
+    {
+      "id": "walking-lunge",
+      "name": "Walking Lunge",
+      "equipment": "Bodyweight / Dumbbells",
+      "muscleGroup": "Legs",
+      "movementFamily": "legs",
+      "equipmentFacetIDs": [
+        "bodyweight",
+        "dumbbell"
+      ],
+      "muscleFacetIDs": [
+        "legs",
+        "quads",
+        "glutes"
+      ],
+      "aliases": {
+        "en": [
+          "walking lunges"
+        ],
+        "es": [
+          "zancadas caminando"
+        ],
+        "es-MX": [
+          "desplantes caminando"
+        ]
+      }
+    },
+    {
+      "id": "dumbbell-reverse-lunge",
+      "name": "Dumbbell Reverse Lunge",
+      "equipment": "Dumbbells",
+      "muscleGroup": "Legs",
+      "movementFamily": "legs",
+      "equipmentFacetIDs": [
+        "dumbbell"
+      ],
+      "muscleFacetIDs": [
+        "legs",
+        "quads",
+        "glutes"
+      ],
+      "aliases": {
+        "en": [
+          "reverse lunge with dumbbells"
+        ],
+        "es": [
+          "zancada hacia atrás con mancuernas"
+        ],
+        "es-MX": [
+          "desplante hacia atrás con mancuernas"
+        ]
+      }
+    },
+    {
+      "id": "bulgarian-split-squat",
+      "name": "Bulgarian Split Squat",
+      "equipment": "Bodyweight / Dumbbells",
+      "muscleGroup": "Legs",
+      "movementFamily": "legs",
+      "equipmentFacetIDs": [
+        "bodyweight",
+        "dumbbell"
+      ],
+      "muscleFacetIDs": [
+        "legs",
+        "quads",
+        "glutes"
+      ],
+      "aliases": {
+        "en": [
+          "rear foot elevated split squat"
+        ],
+        "es": [
+          "sentadilla búlgara"
+        ],
+        "es-MX": [
+          "desplante búlgaro"
+        ]
+      }
+    },
+    {
+      "id": "dumbbell-step-up",
+      "name": "Dumbbell Step-up",
+      "equipment": "Dumbbells",
+      "muscleGroup": "Legs",
+      "movementFamily": "legs",
+      "equipmentFacetIDs": [
+        "dumbbell"
+      ],
+      "muscleFacetIDs": [
+        "legs",
+        "quads",
+        "glutes"
+      ],
+      "aliases": {
+        "en": [
+          "step up with dumbbells"
+        ],
+        "es": [
+          "subida al banco con mancuernas"
+        ],
+        "es-MX": [
+          "subida al cajón con mancuernas"
+        ]
+      }
+    },
+    {
+      "id": "barbell-romanian-deadlift",
+      "name": "Barbell Romanian Deadlift",
+      "equipment": "Barbell",
+      "muscleGroup": "Hamstrings",
+      "movementFamily": "legs",
+      "equipmentFacetIDs": [
+        "barbell"
+      ],
+      "muscleFacetIDs": [
+        "hamstrings",
+        "glutes"
+      ],
+      "aliases": {
+        "en": [
+          "barbell rdl"
+        ],
+        "es": [
+          "peso muerto rumano con barra"
+        ],
+        "es-MX": [
+          "rumano con barra"
+        ]
+      }
+    },
+    {
+      "id": "barbell-deadlift",
+      "name": "Barbell Deadlift",
+      "equipment": "Barbell",
+      "muscleGroup": "Full body",
+      "movementFamily": "legs",
+      "equipmentFacetIDs": [
+        "barbell"
+      ],
+      "muscleFacetIDs": [
+        "full-body",
+        "hamstrings",
+        "glutes",
+        "back"
+      ],
+      "aliases": {
+        "en": [
+          "conventional barbell deadlift"
+        ],
+        "es": [
+          "peso muerto convencional con barra"
+        ],
+        "es-MX": [
+          "peso muerto con barra"
+        ]
+      },
+      "illustration": "exercise-art-barbell-deadlift"
+    },
+    {
+      "id": "kettlebell-deadlift",
+      "name": "Kettlebell Deadlift",
+      "equipment": "Kettlebell",
+      "muscleGroup": "Hamstrings",
+      "movementFamily": "legs",
+      "equipmentFacetIDs": [
+        "kettlebell"
+      ],
+      "muscleFacetIDs": [
+        "hamstrings",
+        "glutes"
+      ],
+      "aliases": {
+        "en": [
+          "deadlift with kettlebell"
+        ],
+        "es": [
+          "peso muerto con pesa rusa"
+        ],
+        "es-MX": [
+          "peso muerto con kettlebell"
+        ]
+      }
+    },
+    {
+      "id": "barbell-hip-thrust",
+      "name": "Barbell Hip Thrust",
+      "equipment": "Barbell",
+      "muscleGroup": "Glutes",
+      "movementFamily": "legs",
+      "equipmentFacetIDs": [
+        "barbell"
+      ],
+      "muscleFacetIDs": [
+        "glutes",
+        "hamstrings"
+      ],
+      "aliases": {
+        "en": [
+          "hip thrust with barbell"
+        ],
+        "es": [
+          "empuje de cadera con barra"
+        ],
+        "es-MX": [
+          "elevación de cadera con barra"
+        ]
+      }
+    },
+    {
+      "id": "glute-bridge",
+      "name": "Glute Bridge",
+      "equipment": "Bodyweight",
+      "muscleGroup": "Glutes",
+      "movementFamily": "legs",
+      "equipmentFacetIDs": [
+        "bodyweight"
+      ],
+      "muscleFacetIDs": [
+        "glutes",
+        "hamstrings"
+      ],
+      "aliases": {
+        "en": [
+          "bodyweight glute bridge"
+        ],
+        "es": [
+          "puente de glúteos"
+        ],
+        "es-MX": [
+          "puente de cadera"
+        ]
+      }
+    },
+    {
+      "id": "seated-leg-curl",
+      "name": "Seated Leg Curl",
+      "equipment": "Strength machine",
+      "muscleGroup": "Hamstrings",
+      "movementFamily": "legs",
+      "equipmentFacetIDs": [
+        "machine"
+      ],
+      "muscleFacetIDs": [
+        "hamstrings"
+      ],
+      "aliases": {
+        "en": [
+          "seated hamstring curl"
+        ],
+        "es": [
+          "curl femoral sentado"
+        ],
+        "es-MX": [
+          "femoral sentado"
+        ]
+      }
+    },
+    {
+      "id": "lying-leg-curl",
+      "name": "Lying Leg Curl",
+      "equipment": "Strength machine",
+      "muscleGroup": "Hamstrings",
+      "movementFamily": "legs",
+      "equipmentFacetIDs": [
+        "machine"
+      ],
+      "muscleFacetIDs": [
+        "hamstrings"
+      ],
+      "aliases": {
+        "en": [
+          "prone leg curl"
+        ],
+        "es": [
+          "curl femoral acostado"
+        ],
+        "es-MX": [
+          "femoral acostado"
+        ]
+      }
+    },
+    {
+      "id": "leg-extension",
+      "name": "Leg Extension",
+      "equipment": "Strength machine",
+      "muscleGroup": "Quadriceps",
+      "movementFamily": "legs",
+      "equipmentFacetIDs": [
+        "machine"
+      ],
+      "muscleFacetIDs": [
+        "quads"
+      ],
+      "aliases": {
+        "en": [
+          "leg extensions"
+        ],
+        "es": [
+          "extensión de cuádriceps en máquina"
+        ],
+        "es-MX": [
+          "extensión de pierna en máquina"
+        ]
+      }
+    },
+    {
+      "id": "standing-calf-raise",
+      "name": "Standing Calf Raise",
+      "equipment": "Bodyweight / Dumbbells",
+      "muscleGroup": "Calves",
+      "movementFamily": "legs",
+      "equipmentFacetIDs": [
+        "bodyweight",
+        "dumbbell"
+      ],
+      "muscleFacetIDs": [
+        "calves"
+      ],
+      "aliases": {
+        "en": [
+          "standing calf raises"
+        ],
+        "es": [
+          "elevación de talones de pie"
+        ],
+        "es-MX": [
+          "pantorrilla de pie"
+        ]
+      }
+    },
+    {
+      "id": "seated-calf-raise",
+      "name": "Seated Calf Raise",
+      "equipment": "Strength machine",
+      "muscleGroup": "Calves",
+      "movementFamily": "legs",
+      "equipmentFacetIDs": [
+        "machine"
+      ],
+      "muscleFacetIDs": [
+        "calves"
+      ],
+      "aliases": {
+        "en": [
+          "seated calf machine"
+        ],
+        "es": [
+          "elevación de talones sentado en máquina"
+        ],
+        "es-MX": [
+          "pantorrilla sentado"
+        ]
+      }
+    },
+    {
+      "id": "plank",
+      "name": "Plank",
+      "equipment": "Bodyweight",
+      "muscleGroup": "Core",
+      "movementFamily": "core",
+      "equipmentFacetIDs": [
+        "bodyweight"
+      ],
+      "muscleFacetIDs": [
+        "core"
+      ],
+      "aliases": {
+        "en": [
+          "forearm plank"
+        ],
+        "es": [
+          "plancha frontal"
+        ],
+        "es-MX": [
+          "plancha de antebrazos"
+        ]
+      },
+      "illustration": "exercise-art-plank"
+    },
+    {
+      "id": "side-plank",
+      "name": "Side Plank",
+      "equipment": "Bodyweight",
+      "muscleGroup": "Core",
+      "movementFamily": "core",
+      "equipmentFacetIDs": [
+        "bodyweight"
+      ],
+      "muscleFacetIDs": [
+        "core"
+      ],
+      "aliases": {
+        "en": [],
+        "es": [
+          "plancha lateral"
+        ]
+      }
+    },
+    {
+      "id": "dead-bug",
+      "name": "Dead Bug",
+      "equipment": "Bodyweight",
+      "muscleGroup": "Core",
+      "movementFamily": "core",
+      "equipmentFacetIDs": [
+        "bodyweight"
+      ],
+      "muscleFacetIDs": [
+        "core"
+      ],
+      "aliases": {
+        "en": [],
+        "es": [
+          "bicho muerto",
+          "dead bug abdominal"
+        ]
+      }
+    },
+    {
+      "id": "cable-woodchop",
+      "name": "Cable Woodchop",
+      "equipment": "Cable machine",
+      "muscleGroup": "Core",
+      "movementFamily": "core",
+      "equipmentFacetIDs": [
+        "machine",
+        "cable-machine"
+      ],
+      "muscleFacetIDs": [
+        "core"
+      ],
+      "aliases": {
+        "en": [
+          "cable wood chop"
+        ],
+        "es": [
+          "rotación diagonal en polea"
+        ],
+        "es-MX": [
+          "leñador en polea"
+        ]
+      }
+    },
+    {
+      "id": "pallof-press",
+      "name": "Pallof Press",
+      "equipment": "Cable / Resistance band",
+      "muscleGroup": "Core",
+      "movementFamily": "core",
+      "equipmentFacetIDs": [
+        "machine",
+        "cable-machine",
+        "band"
+      ],
+      "muscleFacetIDs": [
+        "core"
+      ],
+      "aliases": {
+        "en": [
+          "anti rotation press"
+        ],
+        "es": [
+          "press pallof",
+          "press antirotación"
+        ]
+      }
+    },
+    {
+      "id": "bird-dog",
+      "name": "Bird Dog",
+      "equipment": "Bodyweight",
+      "muscleGroup": "Core",
+      "movementFamily": "core",
+      "equipmentFacetIDs": [
+        "bodyweight"
+      ],
+      "muscleFacetIDs": [
+        "core"
+      ],
+      "aliases": {
+        "en": [],
+        "es": [
+          "extensión alterna en cuadrupedia"
+        ],
+        "es-MX": [
+          "perro de caza"
+        ]
+      }
+    },
+    {
+      "id": "kettlebell-swing",
+      "name": "Kettlebell Swing",
+      "equipment": "Kettlebell",
+      "muscleGroup": "Full body",
+      "movementFamily": "hybrid",
+      "equipmentFacetIDs": [
+        "kettlebell"
+      ],
+      "muscleFacetIDs": [
+        "full-body",
+        "hamstrings",
+        "glutes"
+      ],
+      "aliases": {
+        "en": [
+          "kb swing"
+        ],
+        "es": [
+          "balanceo con pesa rusa"
+        ],
+        "es-MX": [
+          "swing con kettlebell"
+        ]
+      },
+      "illustration": "exercise-art-kettlebell-swing"
+    },
+    {
+      "id": "farmers-carry",
+      "name": "Farmer’s Carry",
+      "equipment": "Dumbbells / Kettlebells",
+      "muscleGroup": "Full body",
+      "movementFamily": "hybrid",
+      "equipmentFacetIDs": [
+        "dumbbell",
+        "kettlebell"
+      ],
+      "muscleFacetIDs": [
+        "full-body"
+      ],
+      "aliases": {
+        "en": [
+          "farmers walk",
+          "farmer carry"
+        ],
+        "es": [
+          "paseo del granjero"
+        ],
+        "es-MX": [
+          "caminata del granjero"
+        ]
+      }
+    },
+    {
+      "id": "sled-push",
+      "name": "Sled Push",
+      "equipment": "Sled",
+      "muscleGroup": "Full body",
+      "movementFamily": "hybrid",
+      "equipmentFacetIDs": [
+        "sled"
+      ],
+      "muscleFacetIDs": [
+        "full-body",
+        "legs"
+      ],
+      "aliases": {
+        "en": [
+          "prowler push"
+        ],
+        "es": [
+          "empuje de trineo"
+        ],
+        "es-MX": [
+          "trineo empujado"
+        ]
+      }
+    },
+    {
+      "id": "sled-pull",
+      "name": "Sled Pull",
+      "equipment": "Sled",
+      "muscleGroup": "Full body",
+      "movementFamily": "hybrid",
+      "equipmentFacetIDs": [
+        "sled"
+      ],
+      "muscleFacetIDs": [
+        "full-body",
+        "back"
+      ],
+      "aliases": {
+        "en": [],
+        "es": [
+          "arrastre de trineo"
+        ],
+        "es-MX": [
+          "jalón de trineo"
+        ]
+      }
+    },
+    {
+      "id": "burpee",
+      "name": "Burpee",
+      "equipment": "Bodyweight",
+      "muscleGroup": "Full body",
+      "movementFamily": "hybrid",
+      "equipmentFacetIDs": [
+        "bodyweight"
+      ],
+      "muscleFacetIDs": [
+        "full-body"
+      ],
+      "aliases": {
+        "en": [
+          "burpees"
+        ],
+        "es": [
+          "burpi"
+        ]
+      }
+    },
+    {
+      "id": "stationary-bike",
+      "name": "Stationary Bike",
+      "equipment": "Stationary bike",
+      "muscleGroup": "Legs",
+      "movementFamily": "cardio",
+      "equipmentFacetIDs": [
+        "stationary-bike"
+      ],
+      "muscleFacetIDs": [
+        "legs"
+      ],
+      "aliases": {
+        "en": [
+          "exercise bike",
+          "indoor cycling"
+        ],
+        "es": [
+          "bicicleta estática",
+          "bicicleta fija"
+        ]
+      }
+    },
+    {
+      "id": "treadmill-walk",
+      "name": "Treadmill Walk",
+      "equipment": "Treadmill",
+      "muscleGroup": "Legs",
+      "movementFamily": "cardio",
+      "equipmentFacetIDs": [
+        "treadmill"
+      ],
+      "muscleFacetIDs": [
+        "legs"
+      ],
+      "aliases": {
+        "en": [
+          "treadmill walking"
+        ],
+        "es": [
+          "caminata en cinta de correr"
+        ],
+        "es-MX": [
+          "caminar en caminadora"
+        ]
+      }
+    },
+    {
+      "id": "treadmill-run",
+      "name": "Treadmill Run",
+      "equipment": "Treadmill",
+      "muscleGroup": "Legs",
+      "movementFamily": "cardio",
+      "equipmentFacetIDs": [
+        "treadmill"
+      ],
+      "muscleFacetIDs": [
+        "legs"
+      ],
+      "aliases": {
+        "en": [
+          "treadmill running"
+        ],
+        "es": [
+          "carrera en cinta de correr"
+        ],
+        "es-MX": [
+          "correr en caminadora"
+        ]
+      }
+    },
+    {
+      "id": "outdoor-run",
+      "name": "Outdoor Run",
+      "equipment": "No equipment",
+      "muscleGroup": "Legs",
+      "movementFamily": "cardio",
+      "equipmentFacetIDs": [
+        "bodyweight"
+      ],
+      "muscleFacetIDs": [
+        "legs"
+      ],
+      "aliases": {
+        "en": [
+          "outdoor running"
+        ],
+        "es": [
+          "carrera al aire libre"
+        ],
+        "es-MX": [
+          "correr afuera"
+        ]
+      }
+    },
+    {
+      "id": "outdoor-walk",
+      "name": "Outdoor Walk",
+      "equipment": "No equipment",
+      "muscleGroup": "Legs",
+      "movementFamily": "cardio",
+      "equipmentFacetIDs": [
+        "bodyweight"
+      ],
+      "muscleFacetIDs": [
+        "legs"
+      ],
+      "aliases": {
+        "en": [
+          "outdoor walking"
+        ],
+        "es": [
+          "caminata al aire libre"
+        ],
+        "es-MX": [
+          "caminar afuera"
+        ]
+      }
+    },
+    {
+      "id": "ski-ergometer",
+      "name": "Ski Ergometer",
+      "equipment": "Ski ergometer",
+      "muscleGroup": "Full body",
+      "movementFamily": "cardio",
+      "equipmentFacetIDs": [
+        "ski-ergometer"
+      ],
+      "muscleFacetIDs": [
+        "full-body"
+      ],
+      "aliases": {
+        "en": [
+          "ski erg",
+          "ski erg machine"
+        ],
+        "es": [
+          "ergómetro de esquí"
+        ],
+        "es-MX": [
+          "máquina de esquí"
+        ]
+      }
+    },
+    {
+      "id": "stair-climber",
+      "name": "Stair Climber",
+      "equipment": "Stair climber",
+      "muscleGroup": "Legs",
+      "movementFamily": "cardio",
+      "equipmentFacetIDs": [
+        "stair-climber"
+      ],
+      "muscleFacetIDs": [
+        "legs"
+      ],
+      "aliases": {
+        "en": [
+          "stair stepper",
+          "stair machine"
+        ],
+        "es": [
+          "escaladora"
+        ],
+        "es-MX": [
+          "máquina de escaleras"
+        ]
+      }
+    }
+  ]
+}

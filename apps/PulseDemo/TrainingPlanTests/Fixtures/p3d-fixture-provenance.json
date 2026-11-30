@@ -1,0 +1,20 @@
+{
+  "schema": 3,
+  "archive_format": 2,
+  "workload": "P3d initial, replacements, latest deletion",
+  "p3d_manifest_sha256": "1193c57a18bb8217052fccc1c56a67a95658f0ecbb5a7d9676f6952927df2f2b",
+  "counts": {
+    "sessions": 1,
+    "revisions": 1,
+    "command_receipts": 1,
+    "evidence_feeds": 6,
+    "evidence_pages": 10,
+    "evidence_objects": 17,
+    "evidence_tombstones": 4,
+    "workout_evidence_links": 1
+  },
+  "sha256": {
+    "p3d-store-v3.sql": "57c59ee147bfa85d1e6295dc9529cd276b0ed86f3410e44ffe5bae3b32a12b7b",
+    "p3d-format2.pulsearchive": "13e902476910efe489db49eca6c8150a8cb8518f5ad201118d236c177e78b47c"
+  }
+}

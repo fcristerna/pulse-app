@@ -1,0 +1,40 @@
+#!/bin/bash
+# Reproduce the two-app journey using an already installed iOS simulator runtime.
+set -euo pipefail
+if [[ $# != 1 || $1 != /* || -e $1 ]]; then
+    echo "Usage: bash run-simulator.sh /absolute/path/to/new-evidence-folder" >&2
+    exit 2
+fi
+result=$1
+mkdir -m 700 "$result"
+repo=$(cd "$(dirname "$0")/../../.." && pwd)
+scratch=$(mktemp -d)
+device=""
+cleanup() {
+    if [[ -n $device ]]; then
+        xcrun simctl shutdown "$device" >/dev/null 2>&1 || true
+        xcrun simctl delete "$device" || echo "Could not remove the test simulator $device" >&2
+    fi
+    rm -rf "$scratch"
+}
+trap cleanup EXIT
+device=$(xcrun simctl create PulsePersonal-QA "${PULSE_TEST_DEVICE_TYPE:-com.apple.CoreSimulator.SimDeviceType.iPhone-17}" "${PULSE_TEST_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-26-5}")
+xcrun simctl boot "$device"
+xcrun simctl bootstatus "$device" -b
+common=(-destination "id=$device" -disableAutomaticPackageResolution -skipPackageUpdates CODE_SIGNING_ALLOWED=NO)
+xcodebuild -project "$repo/apps/PulseDemo/PulseDemo.xcodeproj" -scheme PulseDemo -configuration Debug -derivedDataPath "$scratch/demo" "${common[@]}" build > "$result/demo-build.log" 2>&1
+xcrun simctl install "$device" "$scratch/demo/Build/Products/Debug-iphonesimulator/PulseDemo.app"
+personal=(-project "$repo/apps/PulsePersonal/PulsePersonal.xcodeproj" -scheme PulsePersonal -configuration Debug -derivedDataPath "$scratch/personal" -parallel-testing-enabled NO)
+xcodebuild "${personal[@]}" "${common[@]}" build-for-testing > "$result/personal-build.log" 2>&1
+
+run_suite() {
+    local suite=$1 name=$2 summary=$3 captures=$4
+    local bundle="$scratch/$name.xcresult"
+    xcodebuild "${personal[@]}" "${common[@]}" -only-testing:"PulsePersonalUITests/$suite" -resultBundlePath "$bundle" test-without-building > "$result/$name-test.log" 2>&1
+    xcrun xcresulttool get test-results summary --path "$bundle" > "$result/$summary"
+    xcrun xcresulttool export attachments --path "$bundle" --output-path "$result/$captures"
+}
+run_suite PersonalJourneyUITests personal test-summary.json attachments
+# The two independent journeys each start with the empty container of this disposable device.
+xcrun simctl uninstall "$device" org.pulseproject.personal
+run_suite PersonalPlanningUITests planning planning-test-summary.json planning-attachments
