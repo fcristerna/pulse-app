@@ -30,6 +30,7 @@
 		5AB2E0ADFDABAF2B581D2525 /* HealthSyncStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8E3374DF423636692450A19 /* HealthSyncStatus.swift */; };
 		5DFF1708AD17CA3F4EDBEE65 /* HealthRecordMapping.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC4F2F72CBD97E7BBD7C80FB /* HealthRecordMapping.swift */; };
 		600970B576172769199E6D2D /* ExercisePickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ECAFE4AFD9DBFE4550C162C /* ExercisePickerView.swift */; };
+		60F56390B058E6E4BF0AEA76 /* PersonalCombineUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F400ED5026A4C4BD81A5408E /* PersonalCombineUITests.swift */; };
 		6212F2AFF81AB09D4C1E7AEF /* WorkoutTargets.swift in Sources */ = {isa = PBXBuildFile; fileRef = F28FEF03F083692D38DE4C31 /* WorkoutTargets.swift */; };
 		65D5399020510856D0B48F67 /* PersonalJournal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B2AF3FAEA83F345C102CB30 /* PersonalJournal.swift */; };
 		6803E48AF84E6C62B36016D8 /* PersonalPlanningUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78BEBE265E2400DDAAEC06BD /* PersonalPlanningUITests.swift */; };
@@ -56,6 +57,7 @@
 		D29CA67C57CD0157F568CF75 /* PersonalForms.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6CA749178B4121C7BD3B14A /* PersonalForms.swift */; };
 		DAD3DBD803DEB1607DF53ADB /* WorkoutPayloadCapability.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6185CE5CDC63F4CE12C50A05 /* WorkoutPayloadCapability.swift */; };
 		DFE6E1864182E84985C11789 /* PersonalDemoSeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFD7F024AFC9D0ACAF1E9204 /* PersonalDemoSeed.swift */; };
+		E42DF44ACFDDDF2A9D54EA77 /* PersonalAccessibilityUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 764A5899EABAAE3F1C006BBD /* PersonalAccessibilityUITests.swift */; };
 		EAAB580716046E61BF6C1531 /* SleepEnergyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F0C7DA66AF797C5FF5EE0BA /* SleepEnergyStore.swift */; };
 		F86BB472ADE570BDF6E8D0E3 /* SleepEnergyDomain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48312D2CC60ED8D5E3C33B63 /* SleepEnergyDomain.swift */; };
 		FACCECB2A4FAADBEE9BB9039 /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = DF63863FD1117B7A86741F21 /* libsqlite3.tbd */; };
@@ -101,6 +103,7 @@
 		60716BA07315F86D5A7BD293 /* ExerciseCatalog.v1.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ExerciseCatalog.v1.json; sourceTree = "<group>"; };
 		6185CE5CDC63F4CE12C50A05 /* WorkoutPayloadCapability.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutPayloadCapability.swift; sourceTree = "<group>"; };
 		6F0C7DA66AF797C5FF5EE0BA /* SleepEnergyStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepEnergyStore.swift; sourceTree = "<group>"; };
+		764A5899EABAAE3F1C006BBD /* PersonalAccessibilityUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalAccessibilityUITests.swift; sourceTree = "<group>"; };
 		78BEBE265E2400DDAAEC06BD /* PersonalPlanningUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalPlanningUITests.swift; sourceTree = "<group>"; };
 		859DCA4F7964B91871233D4B /* PersonalTrendsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalTrendsUITests.swift; sourceTree = "<group>"; };
 		8D7D984350971B4882F26485 /* PersonalHealthReview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalHealthReview.swift; sourceTree = "<group>"; };
@@ -129,6 +132,7 @@
 		EE957842EE24F314DAF7EE83 /* BodyWeightExistingReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyWeightExistingReader.swift; sourceTree = "<group>"; };
 		F036E24BF32BF6E4E0CD09F0 /* WorkoutStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutStore.swift; sourceTree = "<group>"; };
 		F28FEF03F083692D38DE4C31 /* WorkoutTargets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutTargets.swift; sourceTree = "<group>"; };
+		F400ED5026A4C4BD81A5408E /* PersonalCombineUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalCombineUITests.swift; sourceTree = "<group>"; };
 		F6CA749178B4121C7BD3B14A /* PersonalForms.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalForms.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -186,6 +190,8 @@
 		187C126DC62314E09E7E871E /* UITests */ = {
 			isa = PBXGroup;
 			children = (
+				764A5899EABAAE3F1C006BBD /* PersonalAccessibilityUITests.swift */,
+				F400ED5026A4C4BD81A5408E /* PersonalCombineUITests.swift */,
 				52007935D8E85FA34BDEA5C6 /* PersonalHealthUITests.swift */,
 				A579145FD5D609F090F5A196 /* PersonalJourneyUITests.swift */,
 				78BEBE265E2400DDAAEC06BD /* PersonalPlanningUITests.swift */,
@@ -423,6 +429,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E42DF44ACFDDDF2A9D54EA77 /* PersonalAccessibilityUITests.swift in Sources */,
+				60F56390B058E6E4BF0AEA76 /* PersonalCombineUITests.swift in Sources */,
 				B3961C68F2DE512591B6A41E /* PersonalHealthUITests.swift in Sources */,
 				73061A35E19F7158F7D8554D /* PersonalJourneyUITests.swift in Sources */,
 				6803E48AF84E6C62B36016D8 /* PersonalPlanningUITests.swift in Sources */,
@@ -463,9 +471,9 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = PulsePersonal.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				INFOPLIST_KEY_CFBundleDisplayName = "Pulse Personal";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Pulse reads your workouts, resting heart rate, heart rate variability and Cardio Fitness to show your training and recovery. The data stays on this iPhone.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Pulse reads your workouts with their calories, heart rate and distance, plus resting heart rate, heart rate variability and Cardio Fitness, to show your training and recovery. The data stays on this iPhone.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
@@ -473,7 +481,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.3.0;
+				MARKETING_VERSION = 0.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = org.pulseproject.personal;
 				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
@@ -503,9 +511,9 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = PulsePersonal.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				INFOPLIST_KEY_CFBundleDisplayName = "Pulse Personal";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Pulse reads your workouts, resting heart rate, heart rate variability and Cardio Fitness to show your training and recovery. The data stays on this iPhone.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Pulse reads your workouts with their calories, heart rate and distance, plus resting heart rate, heart rate variability and Cardio Fitness, to show your training and recovery. The data stays on this iPhone.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
@@ -513,7 +521,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.3.0;
+				MARKETING_VERSION = 0.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = org.pulseproject.personal;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;

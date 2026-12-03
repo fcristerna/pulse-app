@@ -42,6 +42,7 @@ final class PersonalModel: ObservableObject {
     // Apple Health
     @Published var health: [HealthFeedStatus] = []
     @Published var healthQueue: [WorkoutHistoryEntry] = []
+    @Published var healthOlderCount = 0
     @Published var healthDuplicates: [(imported: WorkoutHistoryEntry, entry: String)] = []
     @Published var healthSyncing = false
     @Published var healthConnected = false
@@ -97,6 +98,7 @@ final class PersonalModel: ObservableObject {
             prepareHealth(journal)
             health = try journal.healthStatus(namespace: healthNamespace)
             healthQueue = try journal.healthReviewQueue()
+            healthOlderCount = try journal.olderHealthReviewCount()
             healthDuplicates = try journal.healthDuplicates()
             trends = try journal.trends(namespace: healthNamespace)
             let now = journal.now()
@@ -133,7 +135,12 @@ final class PersonalModel: ObservableObject {
                 let seed =
                     (try? SyntheticHealthChanges.sampleHistory(
                         endingAt: journal.now(), zone: journal.zone())) ?? []
-                source = SyntheticHealthChanges(initial: seed)
+                let twin = ProcessInfo.processInfo.environment["PULSE_PERSONAL_TWO_APPS"] == "1"
+                source = SyntheticHealthChanges(
+                    initial: seed.filter {
+                        twin || $0.key.sourceID != SyntheticHealthChanges.twinID
+                    },
+                    details: SyntheticHealthChanges.sampleDetails)
                 healthSourceLabel = "Generated sample data"
                 healthNamespace = SyntheticHealthChanges.syntheticNamespace
                 healthConnected = true
@@ -155,7 +162,12 @@ final class PersonalModel: ObservableObject {
         guard let healthEngine, healthConnected, !healthSyncing else { return }
         if !force, let lastHealthSync, Date().timeIntervalSince(lastHealthSync) < 60 { return }
         healthSyncing = true
-        await healthEngine.sync(trigger: trigger)
+        // A long first history takes several runs. Each one is saved, so stopping here loses nothing.
+        for _ in 0..<40 {
+            let unfinished = await healthEngine.sync(trigger: trigger).filter(\.incomplete)
+            if unfinished.isEmpty { break }
+            refresh()
+        }
         lastHealthSync = Date()
         healthSyncing = false
         refresh()
@@ -289,13 +301,18 @@ private struct PersonalHome: View {
                     HealthSummaryRow(model: model)
                 }
                 .accessibilityIdentifier("personal.health.open")
-                if !model.healthQueue.isEmpty {
+                if !model.healthQueue.isEmpty || model.healthOlderCount > 0
+                    || !model.healthDuplicates.isEmpty
+                {
                     NavigationLink {
                         PersonalHealthReviewList(model: model)
                     } label: {
                         Label(
-                            model.healthQueue.count == 1
-                                ? "Review 1 workout" : "Review \(model.healthQueue.count) workouts",
+                            model.healthQueue.isEmpty
+                                ? "Workouts from Apple Health"
+                                : model.healthQueue.count == 1
+                                    ? "Review 1 workout"
+                                    : "Review \(model.healthQueue.count) workouts",
                             systemImage: "tray.full")
                     }.accessibilityIdentifier("personal.health.review")
                 }
@@ -372,6 +389,16 @@ private struct PersonalHome: View {
                     Text(healthDuration(seconds)).font(.subheadline)
                 } else if let duration = row.revision.durationMinutes {
                     Text("\(duration) min").font(.subheadline)
+                }
+                if let facts = try? model.journal?.workoutFacts(for: row) {
+                    if let summary = WorkoutFactText.summary(facts) {
+                        Text(summary).font(.subheadline)
+                    }
+                    if !facts.apps.isEmpty {
+                        Text("Recorded with " + facts.apps.formatted(.list(type: .and))).font(
+                            .caption
+                        ).foregroundStyle(PulseTheme.muted)
+                    }
                 }
                 if row.observation != nil {
                     Label(

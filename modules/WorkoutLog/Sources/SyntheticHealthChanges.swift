@@ -19,11 +19,39 @@
         private var mode = Mode.normal
         public private(set) var reads = 0
 
-        public init(initial: [EvidenceObservation] = []) {
+        private var details: [String: HealthWorkoutDetail] = [:]
+        /// Source IDs the reader pretends it cannot represent.
+        private var unreadable = Set<String>()
+
+        public func markUnreadable(_ ids: Set<String>) { unreadable = ids }
+        public func set(_ detail: HealthWorkoutDetail) { details[detail.sourceID] = detail }
+
+        public init(initial: [EvidenceObservation] = [], details: [HealthWorkoutDetail] = []) {
+            self.details = Dictionary(uniqueKeysWithValues: details.map { ($0.sourceID, $0) })
             log = initial.enumerated().map {
                 ($0.offset + 1, $0.element.key.family, .add($0.element))
             }
         }
+
+        /// The same walk as "sw5", recorded by a second app.
+        public static let twinID = "sw5-route"
+
+        /// Apps and totals for the sample workouts. The second app stores distance but no calories or heart rate.
+        public static let sampleDetails: [HealthWorkoutDetail] =
+            [
+                ("sw1", 402, 121, 148), ("sw2", 118, 104, 126), ("sw3", 131, 138, 161),
+                ("sw4", 371, 118, 144), ("sw5", 96, 102, 119),
+            ].map {
+                HealthWorkoutDetail(
+                    sourceID: $0.0, appID: HealthWorkoutDetail.appleWorkoutID,
+                    appName: "Apple Workout",
+                    activeEnergyKilocalories: $0.1, averageHeartRate: $0.2, maximumHeartRate: $0.3)
+            }
+            + [
+                HealthWorkoutDetail(
+                    sourceID: twinID, appID: "com.example.route-recorder",
+                    appName: "Route Recorder", distanceMeters: 1_640)
+            ]
 
         /// Three generated weeks ending at `end`: daily resting heart rate and HRV, two Cardio Fitness
         /// estimates and a few workouts, timed in the given zone. For simulator journeys and design work only.
@@ -71,6 +99,7 @@
                 ("sw3", "stairClimbing", .stairStepper, -4, 7, 901.5),
                 ("sw4", "traditionalStrengthTraining", .strength, -1, 17, 3_605.25),
                 ("sw5", "walking", .walk, -1, 19, 1_200),
+                (twinID, "walking", .walk, -1, 19, 1_190),
             ]
             for (id, code, activity, offset, hour, seconds) in sessions {
                 let (start, startStamp) = try at(offset, hour)
@@ -120,9 +149,15 @@
             let page = Array(entries.prefix(limit))
             var upserts: [EvidenceObservation] = []
             var deletions: [String] = []
+            var skipped = 0
             for entry in page {
                 switch entry.change {
-                case .add(let observation): upserts.append(observation)
+                case .add(let observation):
+                    if unreadable.contains(observation.key.sourceID) {
+                        skipped += 1
+                    } else {
+                        upserts.append(observation)
+                    }
                 case .delete(let id): deletions.append(id)
                 }
             }
@@ -132,7 +167,8 @@
             let position = hasMore ? page.last!.sequence : log.count
             return HealthChangeBatch(
                 upserts: upserts, deletedSourceIDs: deletions,
-                anchor: Self.anchor(position), hasMore: hasMore)
+                anchor: Self.anchor(position), hasMore: hasMore,
+                workoutDetails: upserts.compactMap { details[$0.key.sourceID] }, skipped: skipped)
         }
 
         private static let magic = Data("PSA1".utf8)

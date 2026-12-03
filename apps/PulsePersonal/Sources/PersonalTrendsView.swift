@@ -226,6 +226,7 @@ struct PersonalTrendsView: View {
                 Text(
                     "Your usual range is the middle half of your daily values over the previous four weeks. It describes your own history, not a health assessment."
                 )
+                .foregroundStyle(PulseTheme.muted)
             }
             Section("Training") {
                 NavigationLink {
@@ -247,7 +248,7 @@ struct PersonalTrendsView: View {
                 }.accessibilityIdentifier("personal.trends.fitness")
             }
         } else {
-            Text("Trends appear once Pulse has data.").foregroundStyle(.secondary)
+            Text("Trends appear once Pulse has data.").foregroundStyle(PulseTheme.muted)
         }
     }
 }
@@ -271,11 +272,13 @@ private struct TrendsStatusRow: View {
                             ? (attention == 1
                                 ? "1 Health metric needs attention"
                                 : "\(attention) Health metrics need attention")
-                            : model.healthConnected
-                                ? "Health data up to date" : "Apple Health not connected"
+                            : trends.health.contains { $0.state == .catchingUp }
+                                ? "Reading your Health history"
+                                : model.healthConnected
+                                    ? "Health data up to date" : "Apple Health not connected"
                     )
                     .font(.headline)
-                    Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                    Text(detail).font(.subheadline).foregroundStyle(PulseTheme.muted)
                 }
             }
             .padding(.vertical, 2)
@@ -318,18 +321,22 @@ private struct TrendCard<Preview: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label(title, systemImage: symbol)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(color)
+            // The symbol carries the metric color; the name stays in ink so it is readable on every card.
+            Label {
+                Text(title).foregroundStyle(PulseTheme.ink)
+            } icon: {
+                Image(systemName: symbol).foregroundStyle(color)
+            }
+            .font(.subheadline.weight(.semibold))
             if let value {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(value).font(.system(.title, design: .rounded, weight: .semibold))
-                    Text(unit).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+                    Text(unit).font(.subheadline.weight(.medium)).foregroundStyle(PulseTheme.muted)
                 }
             }
-            Text(summary).font(.subheadline).foregroundStyle(.secondary).fixedSize(
+            Text(summary).font(.subheadline).foregroundStyle(PulseTheme.muted).fixedSize(
                 horizontal: false, vertical: true)
-            preview.frame(height: 72).accessibilityHidden(true)
+            preview.accessibilityHidden(true)
         }
         .padding(.vertical, 6)
         .accessibilityElement(children: .combine)
@@ -352,6 +359,7 @@ private struct RecoveryCard: View {
             value: trend.latest.map { TrendText.number($0.value, digits: digits) }, unit: unit
         ) {
             RecoveryChart(trend: trend, color: color, detailed: false, selection: .constant(nil))
+                .frame(height: 72)
         }
     }
 }
@@ -372,7 +380,8 @@ private struct TrainingCard: View {
             VStack(alignment: .leading, spacing: 6) {
                 TrainingChart(
                     weeks: weeks, zone: zone, plotHeight: 52, detailed: false,
-                    selection: .constant(nil))
+                    selection: .constant(nil)
+                ).frame(height: 52)
                 TrainingLegend(weeks: weeks)
             }
         }
@@ -390,7 +399,7 @@ private struct EnergyCard: View {
             value: trend.thisWeekAverage.map { TrendText.number($0, digits: 1) },
             unit: "of 5 this week"
         ) {
-            EnergyChart(trend: trend, detailed: false, selection: .constant(nil))
+            EnergyChart(trend: trend, detailed: false, selection: .constant(nil)).frame(height: 72)
         }
     }
 }
@@ -405,7 +414,7 @@ private struct FitnessCard: View {
             summary: TrendText.fitnessCard(trend, zone: zone),
             value: trend.latest.map { TrendText.number($0.value, digits: 1) }, unit: "mL/kg/min"
         ) {
-            FitnessChart(trend: trend, detailed: false, selection: .constant(nil))
+            FitnessChart(trend: trend, detailed: false, selection: .constant(nil)).frame(height: 72)
         }
     }
 }
@@ -521,7 +530,7 @@ private struct TrainingChart: View {
         .chartXScale(domain: weeks.map(label))
         .chartXAxis {
             // Labels only: no vertical gridlines between bars.
-            if detailed { AxisMarks { AxisValueLabel() } }
+            if detailed { AxisMarks { AxisValueLabel(collisionResolution: .greedy) } }
         }
         .chartYAxis {
             if detailed {
@@ -561,14 +570,18 @@ private struct TrainingLegend: View {
         let present = TrainingGroup.allCases.filter { group in
             weeks.contains { ($0.minutes[group] ?? 0) > 0 }
         }
-        HStack(spacing: 12) {
-            ForEach(present, id: \.self) { group in
-                HStack(spacing: 5) {
-                    RoundedRectangle(cornerRadius: 2).fill(TrendsPalette.group(group)).frame(
-                        width: 8, height: 8)
-                    Text(group.title).font(.caption).foregroundStyle(.secondary)
-                }
-            }
+        // One line when it fits, one name per line at larger text sizes.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) { ForEach(present, id: \.self) { entry($0).lineLimit(1) } }
+            VStack(alignment: .leading, spacing: 4) { ForEach(present, id: \.self) { entry($0) } }
+        }
+    }
+
+    private func entry(_ group: TrainingGroup) -> some View {
+        HStack(spacing: 5) {
+            RoundedRectangle(cornerRadius: 2).fill(TrendsPalette.group(group)).frame(
+                width: 8, height: 8)
+            Text(group.title).font(.caption).foregroundStyle(PulseTheme.muted)
         }
     }
 }
@@ -701,7 +714,7 @@ private struct SelectionLabel: View {
                 [prefix, date.formatted(.dateTime.month(.abbreviated).day())].compactMap { $0 }
                     .joined(separator: " ")
             )
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.caption).foregroundStyle(PulseTheme.muted)
         }
         .padding(.horizontal, 8).padding(.vertical, 4)
         .background(PulseTheme.surface, in: RoundedRectangle(cornerRadius: 8))
@@ -711,12 +724,13 @@ private struct SelectionLabel: View {
 // MARK: - Detail screens
 
 /// Detail anatomy: summary, full chart with scrubbing and Audio Graphs, how it is calculated, values table.
-private struct TrendDetail<ChartContent: View, Rows: View>: View {
+private struct TrendDetail<ChartContent: View, Legend: View, Rows: View>: View {
     let title: String
     let summary: String
     let explanation: String
     let descriptor: TrendDescriptor
     @ViewBuilder let chart: ChartContent
+    @ViewBuilder let legend: Legend
     @ViewBuilder let rows: Rows
 
     var body: some View {
@@ -724,12 +738,15 @@ private struct TrendDetail<ChartContent: View, Rows: View>: View {
             Section {
                 VStack(alignment: .leading, spacing: 14) {
                     Text(summary).font(.headline).fixedSize(horizontal: false, vertical: true)
-                    chart.frame(height: 220).accessibilityChartDescriptor(descriptor)
+                    // Axis labels stop growing where they would collide. Every value is also in the list below.
+                    chart.frame(height: 220).dynamicTypeSize(...DynamicTypeSize.xLarge)
+                        .accessibilityChartDescriptor(descriptor)
+                    legend
                 }
                 .padding(.vertical, 6)
             }
             Section("How it’s calculated") {
-                Text(explanation).font(.subheadline).foregroundStyle(.secondary)
+                Text(explanation).font(.subheadline).foregroundStyle(PulseTheme.muted)
             }
             Section("Values") { rows }
         }
@@ -761,9 +778,11 @@ private struct RecoveryDetail: View {
                 unit: unit, points: trend.days.map { ($0.date, $0.value) })
         ) {
             RecoveryChart(trend: trend, color: color, detailed: true, selection: $selection)
+        } legend: {
+            EmptyView()
         } rows: {
             if trend.days.isEmpty {
-                Text("No readings in the last four weeks.").foregroundStyle(.secondary)
+                Text("No readings in the last four weeks.").foregroundStyle(PulseTheme.muted)
             }
             ForEach(trend.days.reversed(), id: \.day) { day in
                 LabeledContent(TrendText.day(day.date, zone: zone)) {
@@ -791,12 +810,10 @@ private struct TrainingDetail: View {
                 title: "Training volume", summary: TrendText.training(weeks.last, plan: plan),
                 unit: "min", points: weeks.map { ($0.start, $0.totalMinutes) })
         ) {
-            VStack(alignment: .leading, spacing: 8) {
-                TrainingChart(
-                    weeks: weeks, zone: zone, plotHeight: 190, detailed: true, selection: $selection
-                )
-                TrainingLegend(weeks: weeks)
-            }
+            TrainingChart(
+                weeks: weeks, zone: zone, plotHeight: 190, detailed: true, selection: $selection)
+        } legend: {
+            TrainingLegend(weeks: weeks)
         } rows: {
             if plan.planned > 0 {
                 LabeledContent(
@@ -831,9 +848,11 @@ private struct EnergyDetail: View {
                 unit: "of 5", points: trend.days.map { ($0.date, $0.value) })
         ) {
             EnergyChart(trend: trend, detailed: true, selection: $selection)
+        } legend: {
+            EmptyView()
         } rows: {
             if trend.days.isEmpty {
-                Text("No check-ins in the last four weeks.").foregroundStyle(.secondary)
+                Text("No check-ins in the last four weeks.").foregroundStyle(PulseTheme.muted)
             }
             ForEach(trend.days.reversed(), id: \.day) { day in
                 LabeledContent(
@@ -859,9 +878,11 @@ private struct FitnessDetail: View {
                 unit: "mL/kg/min", points: trend.estimates.map { ($0.date, $0.value) })
         ) {
             FitnessChart(trend: trend, detailed: true, selection: $selection)
+        } legend: {
+            EmptyView()
         } rows: {
             if trend.estimates.isEmpty {
-                Text("No estimates in the last year.").foregroundStyle(.secondary)
+                Text("No estimates in the last year.").foregroundStyle(PulseTheme.muted)
             }
             ForEach(trend.estimates.reversed(), id: \.date) { estimate in
                 LabeledContent(

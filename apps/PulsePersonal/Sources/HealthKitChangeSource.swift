@@ -11,12 +11,22 @@ final class HealthKitChangeSource: HealthChangeSource {
 
     static var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
+    /// Energy, heart rate and distance are read only as totals of a workout. Routes and location are not read.
     static var readTypes: Set<HKObjectType> {
-        [
-            HKObjectType.workoutType(), HKQuantityType(.restingHeartRate),
-            HKQuantityType(.heartRateVariabilitySDNN), HKQuantityType(.vo2Max),
-        ]
+        Set(
+            [
+                HKObjectType.workoutType(), HKQuantityType(.restingHeartRate),
+                HKQuantityType(.heartRateVariabilitySDNN),
+                HKQuantityType(.vo2Max), HKQuantityType(.activeEnergyBurned),
+                HKQuantityType(.heartRate),
+            ]
+                + distanceTypes.map { $0 as HKObjectType })
     }
+
+    static let distanceTypes = [
+        HKQuantityType(.distanceWalkingRunning), HKQuantityType(.distanceCycling),
+        HKQuantityType(.distanceSwimming),
+    ]
 
     /// True until the owner has answered the read-access sheet once. HealthKit never reveals whether
     /// read access was granted; denied types simply return no samples.
@@ -42,26 +52,34 @@ final class HealthKitChangeSource: HealthChangeSource {
                 let query = HKAnchoredObjectQueryDescriptor(
                     predicates: [.workout()], anchor: start, limit: limit)
                 let result = try await query.result(for: store)
-                let upserts = try result.addedSamples.map { workout in
-                    try HealthRecordMapping.observation(Self.facts(workout), namespace: namespace)
+                var upserts: [EvidenceObservation] = [], details: [HealthWorkoutDetail] = []
+                for workout in result.addedSamples {
+                    guard
+                        let record = try? HealthRecordMapping.observation(
+                            Self.facts(workout), namespace: namespace)
+                    else { continue }
+                    upserts.append(record)
+                    details.append(Self.detail(workout))
                 }
                 return try Self.batch(
-                    upserts, result.deletedObjects, result.newAnchor, limit: limit)
+                    upserts, details, read: result.addedSamples.count, result.deletedObjects,
+                    result.newAnchor, limit: limit)
             case .restingHeartRate, .hrvSDNN, .vo2Max:
                 let query = HKAnchoredObjectQueryDescriptor(
                     predicates: [.quantitySample(type: HKQuantityType(Self.identifier(family)))],
                     anchor: start, limit: limit)
                 let result = try await query.result(for: store)
                 let unit = Self.unit(family)
-                let upserts = try result.addedSamples.map { sample in
-                    try HealthRecordMapping.observation(
+                let upserts = result.addedSamples.compactMap { sample in
+                    try? HealthRecordMapping.observation(
                         HealthQuantityFacts(
                             id: sample.uuid, family: family,
                             value: sample.quantity.doubleValue(for: unit),
                             start: sample.startDate), namespace: namespace)
                 }
                 return try Self.batch(
-                    upserts, result.deletedObjects, result.newAnchor, limit: limit)
+                    upserts, [], read: result.addedSamples.count, result.deletedObjects,
+                    result.newAnchor, limit: limit)
             case .heartRate, .dailySteps:
                 throw HealthSourceError.failed("health-family-unsupported")
             }
@@ -74,6 +92,21 @@ final class HealthKitChangeSource: HealthChangeSource {
         HealthWorkoutFacts(
             id: workout.uuid, activityCode: code(workout.workoutActivityType),
             start: workout.startDate, end: workout.endDate, duration: workout.duration)
+    }
+
+    static func detail(_ workout: HKWorkout) -> HealthWorkoutDetail {
+        let source = workout.sourceRevision.source
+        let app = HealthRecordMapping.app(bundleID: source.bundleIdentifier, name: source.name)
+        let heart = workout.statistics(for: HKQuantityType(.heartRate))
+        let beats = HKUnit.count().unitDivided(by: .minute())
+        let distance = distanceTypes.compactMap { workout.statistics(for: $0)?.sumQuantity() }.first
+        return HealthWorkoutDetail(
+            sourceID: workout.uuid.uuidString.lowercased(), appID: app.id, appName: app.name,
+            activeEnergyKilocalories: workout.statistics(for: HKQuantityType(.activeEnergyBurned))?
+                .sumQuantity()?.doubleValue(for: .kilocalorie()),
+            distanceMeters: distance?.doubleValue(for: .meter()),
+            averageHeartRate: heart?.averageQuantity()?.doubleValue(for: beats),
+            maximumHeartRate: heart?.maximumQuantity()?.doubleValue(for: beats))
     }
 
     static func identifier(_ family: EvidenceFamily) -> HKQuantityTypeIdentifier {
@@ -138,13 +171,14 @@ final class HealthKitChangeSource: HealthChangeSource {
     }
 
     private static func batch(
-        _ upserts: [EvidenceObservation], _ deleted: [HKDeletedObject], _ anchor: HKQueryAnchor,
-        limit: Int
+        _ upserts: [EvidenceObservation], _ details: [HealthWorkoutDetail], read: Int,
+        _ deleted: [HKDeletedObject], _ anchor: HKQueryAnchor, limit: Int
     ) throws -> HealthChangeBatch {
         let data = try NSKeyedArchiver.archivedData(
             withRootObject: anchor, requiringSecureCoding: true)
         return HealthChangeBatch(
             upserts: upserts, deletedSourceIDs: deleted.map { $0.uuid.uuidString.lowercased() },
-            anchor: data, hasMore: upserts.count + deleted.count >= limit)
+            anchor: data, hasMore: read >= limit, workoutDetails: details,
+            skipped: read - upserts.count)
     }
 }

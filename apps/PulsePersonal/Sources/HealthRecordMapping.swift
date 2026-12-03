@@ -39,7 +39,8 @@ enum HealthRecordMapping {
     static func observation(_ facts: HealthWorkoutFacts, namespace: String) throws
         -> EvidenceObservation
     {
-        let duration = try facts.duration.flatMap { $0 > 0 ? try decimal($0) : nil }
+        // A duration that rounds to zero milliseconds is unknown, not a reason to reject the workout.
+        let duration = try facts.duration.flatMap { $0 >= 0.0005 ? try decimal($0) : nil }
         let timing = try EvidenceWorkout(
             sourceActivityCode: facts.activityCode,
             mappedActivity: activity(forCode: facts.activityCode),
@@ -69,6 +70,21 @@ enum HealthRecordMapping {
                 EvidenceQuantity(
                     value: decimal(facts.value),
                     unit: facts.family.canonicalUnit)))
+    }
+
+    /// The app behind a workout. Apple Watch and iPhone recordings use "com.apple.health." plus a device
+    /// identifier, which is dropped. Workouts typed by hand in the Health app use "com.apple.Health".
+    static func app(bundleID: String, name: String) -> (id: String, name: String) {
+        if bundleID.hasPrefix("com.apple.health") {
+            return (HealthWorkoutDetail.appleWorkoutID, "Apple Workout")
+        }
+        if bundleID == "com.apple.Health" { return ("apple-health-entry", "Health app") }
+        let visible = String(
+            String.UnicodeScalarView(
+                name.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) })
+        )
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+        return (bundleID, visible.isEmpty ? "Another app" : String(visible.prefix(60)))
     }
 
     /// Millisecond precision. The evidence decimal removes trailing zeros from its canonical form.

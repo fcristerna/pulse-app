@@ -18,6 +18,64 @@ func healthDuration(_ secondsText: String) -> String {
     return parts.joined(separator: " ")
 }
 
+/// "1.2 km" style text for a total that may come from a different app than the workout itself.
+enum WorkoutFactText {
+    static func energy(_ fact: WorkoutFact) -> String { whole(fact.value) + " kcal" }
+    static func heartRate(_ fact: WorkoutFact) -> String { whole(fact.value) + " bpm" }
+    static func distance(_ fact: WorkoutFact) -> String {
+        fact.value >= 1_000
+            ? (fact.value / 1_000).formatted(.number.precision(.fractionLength(2))) + " km"
+            : whole(fact.value) + " m"
+    }
+    private static func whole(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(0)))
+    }
+
+    static func summary(_ facts: WorkoutFacts) -> String? {
+        let parts = [
+            facts.energy.map(energy), facts.averageHeartRate.map { heartRate($0) + " average" },
+            facts.distance.map(distance),
+        ].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+}
+
+/// Every known total with the app it came from. Unknown totals are left out, never shown as zero.
+struct WorkoutFactRows: View {
+    let facts: WorkoutFacts
+
+    var body: some View {
+        if !facts.apps.isEmpty {
+            LabeledContent("Recorded with", value: facts.apps.formatted(.list(type: .and)))
+        }
+        if let fact = facts.energy {
+            row("Active calories", WorkoutFactText.energy(fact), fact, "energy")
+        }
+        if let fact = facts.averageHeartRate {
+            row("Average heart rate", WorkoutFactText.heartRate(fact), fact, "heartRate")
+        }
+        if let fact = facts.maximumHeartRate {
+            row("Highest heart rate", WorkoutFactText.heartRate(fact), fact, "maximumHeartRate")
+        }
+        if let fact = facts.distance {
+            row("Distance", WorkoutFactText.distance(fact), fact, "distance")
+        }
+    }
+
+    private func row(_ title: String, _ value: String, _ fact: WorkoutFact, _ id: String)
+        -> some View
+    {
+        LabeledContent(title) {
+            VStack(alignment: .trailing, spacing: 1) {
+                Text(value)
+                if facts.apps.count > 1 { Text(fact.app).font(.caption) }
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("personal.health.fact." + id)
+    }
+}
+
 /// Severity shown with a symbol and words, never by color alone.
 enum HealthTone: Int, Comparable {
     case good, info, neutral, warning, problem
@@ -27,7 +85,7 @@ enum HealthTone: Int, Comparable {
     init(_ feed: HealthFeedStatus) {
         switch feed.state {
         case .fresh: self = feed.samplesOverdue ? .info : .good
-        case .syncing: self = .info
+        case .syncing, .catchingUp: self = .info
         case .neverSynced: self = .neutral
         case .stale, .unavailable: self = .warning
         case .failing: self = .problem
@@ -81,7 +139,7 @@ struct HealthSummaryRow: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title(tone: tone, attention: attention)).font(.headline)
-                Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                Text(detail).font(.subheadline).foregroundStyle(PulseTheme.muted)
             }
         }
         .padding(.vertical, 3)
@@ -95,6 +153,9 @@ struct HealthSummaryRow: View {
         if attention > 0 {
             return attention == 1
                 ? "1 metric needs attention" : "\(attention) metrics need attention"
+        }
+        if model.health.contains(where: { $0.state == .catchingUp }) {
+            return "Reading your Health history"
         }
         return tone == .neutral ? "Not synced yet" : "Data health: up to date"
     }
@@ -134,9 +195,9 @@ struct PersonalHealthView: View {
                         Label("Connect Apple Health", systemImage: "heart.text.square")
                     }.accessibilityIdentifier("personal.health.connect")
                     Text(
-                        "Pulse asks to read workouts, resting heart rate, heart rate variability and Cardio Fitness. It never writes to Apple Health."
+                        "Pulse asks to read workouts with their calories, heart rate and distance, plus resting heart rate, heart rate variability and Cardio Fitness. It does not read routes or location, and never writes to Apple Health."
                     )
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(PulseTheme.muted)
                 }
                 if let message = model.healthMessage {
                     Text(message).foregroundStyle(PulseTheme.danger)
@@ -172,7 +233,7 @@ struct PersonalHealthView: View {
                 Text(
                     "Health data stays on this iPhone in Pulse’s protected storage. Pulse reads Apple Health and never writes to it."
                 )
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(PulseTheme.muted)
             }
         }
         .scrollContentBackground(.hidden)
@@ -182,22 +243,42 @@ struct PersonalHealthView: View {
     }
 }
 
+/// The symbol carries the status color; the words stay in ink so they are readable.
+struct HealthStatusLabel: View {
+    let feed: HealthFeedStatus
+    var font = Font.caption.weight(.semibold)
+
+    var body: some View {
+        let tone = HealthTone(feed)
+        Label {
+            Text(feed.headline).foregroundStyle(PulseTheme.ink)
+        } icon: {
+            Image(systemName: tone.symbol).foregroundStyle(tone.color)
+        }
+        .font(font)
+    }
+}
+
 struct HealthFeedRow: View {
     let feed: HealthFeedStatus
     let now: Date
     let zone: TimeZone
 
     var body: some View {
-        let tone = HealthTone(feed)
         VStack(alignment: .leading, spacing: 5) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(feed.spec.title).font(.headline)
-                Spacer()
-                Label(feed.headline, systemImage: tone.symbol)
-                    .font(.caption.weight(.semibold)).foregroundStyle(tone.color)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(feed.spec.title).font(.headline).lineLimit(1)
+                    Spacer()
+                    HealthStatusLabel(feed: feed).lineLimit(1)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(feed.spec.title).font(.headline)
+                    HealthStatusLabel(feed: feed)
+                }
             }
-            Text(facts).font(.subheadline).foregroundStyle(.secondary)
-            Text(feed.guidance).font(.footnote).foregroundStyle(.secondary)
+            Text(facts).font(.subheadline).foregroundStyle(PulseTheme.muted)
+            Text(feed.guidance).font(.footnote).foregroundStyle(PulseTheme.muted)
         }
         .padding(.vertical, 3)
     }
@@ -222,8 +303,7 @@ struct PersonalHealthFeedDetail: View {
         let runs = (try? model.journal?.healthSync.runs(family: feed.spec.family, limit: 20)) ?? []
         List {
             Section {
-                Label(feed.headline, systemImage: HealthTone(feed).symbol).foregroundStyle(
-                    HealthTone(feed).color)
+                HealthStatusLabel(feed: feed, font: .headline)
                 Text(feed.guidance)
             }
             Section("Details") {
@@ -241,12 +321,12 @@ struct PersonalHealthFeedDetail: View {
                     value: feed.latestSample.map { dayAndTime($0, zone: zone) } ?? "None")
             }
             Section("Recent syncs") {
-                if runs.isEmpty { Text("No syncs yet.").foregroundStyle(.secondary) }
+                if runs.isEmpty { Text("No syncs yet.").foregroundStyle(PulseTheme.muted) }
                 ForEach(runs, id: \.id) { run in
                     VStack(alignment: .leading, spacing: 3) {
                         Text(dayAndTime(run.startedAt, zone: zone) + " · " + run.trigger).font(
                             .subheadline)
-                        Text(summary(run)).font(.footnote).foregroundStyle(.secondary)
+                        Text(summary(run)).font(.footnote).foregroundStyle(PulseTheme.muted)
                     }
                 }
             }
@@ -261,6 +341,8 @@ struct PersonalHealthFeedDetail: View {
         if run.added + run.removed + run.existing > 0 {
             text += " · \(run.added) added, \(run.removed) removed"
         }
+        if run.incomplete { text += " · more to read" }
+        if run.skipped > 0 { text += " · \(run.skipped) not readable" }
         if run.anchorReset { text += " · reader restarted" }
         if let code = run.errorCode { text += " · " + code }
         return text
@@ -275,13 +357,15 @@ struct PersonalHealthReviewList: View {
         List {
             Section {
                 if model.healthQueue.isEmpty {
-                    Text("Nothing to review.").foregroundStyle(.secondary)
+                    Text("Nothing to review.").foregroundStyle(PulseTheme.muted)
                 }
                 ForEach(model.healthQueue, id: \.id) { entry in
                     Button {
                         route = .workout(entry)
                     } label: {
-                        HealthWorkoutSummary(entry: entry, zone: zone)
+                        HealthWorkoutSummary(
+                            entry: entry, zone: zone,
+                            facts: try? model.journal?.workoutFacts(for: entry))
                     }
                     .accessibilityIdentifier("personal.health.pending." + entry.id)
                 }
@@ -289,19 +373,35 @@ struct PersonalHealthReviewList: View {
                 Text("Waiting for review")
             } footer: {
                 Text(
-                    "Workouts from Apple Health count in your week after you confirm them. Add exercises and effort, or mark one as the same workout as an entry you logged."
+                    "These are from the last \(PersonalJournal.reviewDays) days. Workouts from Apple Health count in your week after you confirm them. Add exercises and effort, or mark one as the same workout as an entry you logged."
                 )
             }
+            if model.healthOlderCount > 0 {
+                Section {
+                    NavigationLink {
+                        PersonalOlderReviews(model: model)
+                    } label: {
+                        LabeledContent("Older workouts", value: String(model.healthOlderCount))
+                    }.accessibilityIdentifier("personal.health.older")
+                } footer: {
+                    Text(
+                        "Optional. They stay in Apple Health and don’t count in Pulse unless you confirm them."
+                    )
+                }
+            }
             if !model.healthDuplicates.isEmpty {
-                Section("Marked as duplicates") {
+                Section("Combined copies") {
                     ForEach(model.healthDuplicates, id: \.imported.id) { item in
                         HStack {
-                            HealthWorkoutSummary(entry: item.imported, zone: zone)
+                            HealthWorkoutSummary(
+                                entry: item.imported, zone: zone,
+                                facts: try? model.journal?.workoutFacts(for: item.imported))
                             Spacer()
                             Button("Undo") {
                                 try? model.journal?.undoHealthDuplicate(sessionID: item.imported.id)
-                                model.refresh()
-                            }.buttonStyle(.borderless)
+                                model.refresh(resetHistory: true)
+                            }.buttonStyle(.borderless).accessibilityIdentifier(
+                                "personal.health.undo")
                         }
                     }
                 }
@@ -324,18 +424,65 @@ struct PersonalHealthReviewList: View {
     private var zone: TimeZone { model.journal?.zone() ?? .current }
 }
 
+/// Workouts from before the review window, loaded a page at a time.
+private struct PersonalOlderReviews: View {
+    @ObservedObject var model: PersonalModel
+    @State private var limit = 50
+    @State private var route: PersonalRoute?
+
+    var body: some View {
+        let zone = model.journal?.zone() ?? .current
+        let entries = (try? model.journal?.olderHealthReviews(limit: limit)) ?? []
+        List {
+            if entries.isEmpty {
+                Text("Nothing older to review.").foregroundStyle(PulseTheme.muted)
+            }
+            ForEach(entries, id: \.id) { entry in
+                Button {
+                    route = .workout(entry)
+                } label: {
+                    HealthWorkoutSummary(
+                        entry: entry, zone: zone,
+                        facts: try? model.journal?.workoutFacts(for: entry))
+                }.accessibilityIdentifier("personal.health.olderPending." + entry.id)
+            }
+            if entries.count < model.healthOlderCount { Button("Show more") { limit += 50 } }
+        }
+        .scrollContentBackground(.hidden)
+        .background(PulseTheme.paper)
+        .navigationTitle("Older workouts")
+        .sheet(item: $route) { selection in
+            if let journal = model.journal {
+                PersonalForm(journal: journal, route: selection, history: model.history) {
+                    route = nil
+                    model.refresh(resetHistory: true)
+                }
+                .modifier(PersonalPrivacyShield())
+            }
+        }
+    }
+}
+
 struct HealthWorkoutSummary: View {
     let entry: WorkoutHistoryEntry
     let zone: TimeZone
+    var facts: WorkoutFacts?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(activityName(entry.revision.activity)).font(.headline)
+            if let facts, !facts.apps.isEmpty {
+                Text(facts.apps.formatted(.list(type: .and))).font(.subheadline).foregroundStyle(
+                    PulseTheme.muted)
+            }
             if let span = PersonalJournal.span(entry) {
                 Text(dayAndTime(span.start, zone: zone)).font(.subheadline)
             }
             if let seconds = entry.evidenceTiming?.durationSeconds {
-                Text(healthDuration(seconds)).font(.subheadline).foregroundStyle(.secondary)
+                Text(healthDuration(seconds)).font(.subheadline).foregroundStyle(PulseTheme.muted)
+            }
+            if let summary = facts.flatMap(WorkoutFactText.summary) {
+                Text(summary).font(.subheadline).foregroundStyle(PulseTheme.muted)
             }
         }
         .padding(.vertical, 2)

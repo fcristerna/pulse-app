@@ -42,3 +42,7 @@ xcrun simctl uninstall "$device" org.pulseproject.personal
 run_suite PersonalHealthUITests health health-test-summary.json health-attachments
 xcrun simctl uninstall "$device" org.pulseproject.personal
 run_suite PersonalTrendsUITests trends trends-test-summary.json trends-attachments
+xcrun simctl uninstall "$device" org.pulseproject.personal
+run_suite PersonalCombineUITests combine combine-test-summary.json combine-attachments
+xcrun simctl uninstall "$device" org.pulseproject.personal
+run_suite PersonalAccessibilityUITests accessibility accessibility-test-summary.json accessibility-attachments

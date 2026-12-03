@@ -48,6 +48,38 @@ public enum HealthMetricRegistry {
     }
 }
 
+/// Which app recorded a workout and the totals it stored. Totals can be filled in or corrected after the
+/// workout is saved, so they are refreshable details and never part of the immutable evidence facts.
+public struct HealthWorkoutDetail: Equatable, Sendable {
+    /// Every Apple Workout recording shares this ID, so no device identifier is stored.
+    public static let appleWorkoutID = "apple-workout"
+
+    public let sourceID: String
+    public let appID: String
+    public let appName: String
+    public let activeEnergyKilocalories: Double?
+    public let distanceMeters: Double?
+    public let averageHeartRate: Double?
+    public let maximumHeartRate: Double?
+    public var isAppleWorkout: Bool { appID == Self.appleWorkoutID }
+
+    public init(
+        sourceID: String, appID: String, appName: String, activeEnergyKilocalories: Double? = nil,
+        distanceMeters: Double? = nil, averageHeartRate: Double? = nil,
+        maximumHeartRate: Double? = nil
+    ) {
+        // A missing, zero or unusable total is unknown. It is never shown as zero.
+        func known(_ value: Double?) -> Double? {
+            value.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
+        }
+        self.sourceID = sourceID; self.appID = appID; self.appName = appName
+        self.activeEnergyKilocalories = known(activeEnergyKilocalories)
+        self.distanceMeters = known(distanceMeters)
+        self.averageHeartRate = known(averageHeartRate)
+        self.maximumHeartRate = known(maximumHeartRate)
+    }
+}
+
 /// Changes reported by a reader since an opaque anchor.
 public struct HealthChangeBatch: Sendable {
     public let upserts: [EvidenceObservation]
@@ -56,12 +88,17 @@ public struct HealthChangeBatch: Sendable {
     /// Opaque reader position after these changes.
     public let anchor: Data
     public let hasMore: Bool
+    public let workoutDetails: [HealthWorkoutDetail]
+    /// Records the reader could not represent. They are passed over so one bad record cannot block a metric.
+    public let skipped: Int
 
     public init(
-        upserts: [EvidenceObservation], deletedSourceIDs: [String], anchor: Data, hasMore: Bool
+        upserts: [EvidenceObservation], deletedSourceIDs: [String], anchor: Data, hasMore: Bool,
+        workoutDetails: [HealthWorkoutDetail] = [], skipped: Int = 0
     ) {
         self.upserts = upserts; self.deletedSourceIDs = deletedSourceIDs; self.anchor = anchor;
         self.hasMore = hasMore
+        self.workoutDetails = workoutDetails; self.skipped = skipped
     }
 }
 
@@ -96,6 +133,9 @@ public struct HealthSyncRunResult: Sendable {
     /// The anchor for the committed checkpoint was missing or unusable and the reader restarted.
     /// Deletions made at the source before the restart cannot be observed.
     public let anchorReset: Bool
+    public let skipped: Int
+    /// The run stopped at its page limit with records still to read.
+    public let incomplete: Bool
     public let errorCode: String?
     public let message: String?
 }
@@ -113,6 +153,8 @@ public struct HealthSyncRun: Sendable {
     public let existing: Int
     public let removed: Int
     public let anchorReset: Bool
+    public let skipped: Int
+    public let incomplete: Bool
     public let errorCode: String?
     public let message: String?
 }
@@ -120,7 +162,7 @@ public struct HealthSyncRun: Sendable {
 /// Reader anchors and the run log. Owned by one serial owner, like the workout store.
 public final class HealthSyncStateStore {
     static let applicationID = 0x50534E43  // PSNC
-    static let currentSchemaVersion = 1
+    static let currentSchemaVersion = 2
     let database: SQLiteDatabase
 
     public init(file: URL) throws {
@@ -134,6 +176,10 @@ public final class HealthSyncStateStore {
             let version = try database.rows("PRAGMA user_version") { $0.integer(0) }.first
             switch (identity, version) {
             case (Self.applicationID, Self.currentSchemaVersion): return
+            case (Self.applicationID, 1):
+                // Additive: version 1 files keep every anchor, run and decision.
+                try database.execute(Self.schemaV2)
+                try database.execute("PRAGMA user_version = \(Self.currentSchemaVersion);")
             case (0, 0):
                 let objects = try database.rows(
                     "SELECT COUNT(*) FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*'"
@@ -169,20 +215,93 @@ public final class HealthSyncStateStore {
                         CHECK ((outcome = 'running') = (finished_at IS NULL))
                     );
                     CREATE INDEX runs_by_family ON runs (family, id);
-                    CREATE TABLE review_decisions (
-                        session_id TEXT PRIMARY KEY NOT NULL,
-                        decision TEXT NOT NULL CHECK (decision IN ('duplicate')),
-                        target_session_id TEXT NOT NULL CHECK (target_session_id != session_id),
-                        decided_at REAL NOT NULL
-                    );
-                    PRAGMA application_id = \(Self.applicationID);
-                    PRAGMA user_version = \(Self.currentSchemaVersion);
                     """)
+                try database.execute(Self.schemaV2)
+                try database.execute(
+                    "PRAGMA application_id = \(Self.applicationID); PRAGMA user_version = \(Self.currentSchemaVersion);"
+                )
             default:
                 throw WorkoutError(
                     "unsupported-schema", "This Pulse sync database version is unsupported.")
             }
         }
+    }
+
+    private static let schemaV2 = """
+        ALTER TABLE runs ADD COLUMN skipped INTEGER NOT NULL DEFAULT 0 CHECK (skipped >= 0);
+        ALTER TABLE runs ADD COLUMN incomplete INTEGER NOT NULL DEFAULT 0 CHECK (incomplete IN (0, 1));
+        CREATE TABLE IF NOT EXISTS review_decisions (
+            session_id TEXT PRIMARY KEY NOT NULL,
+            decision TEXT NOT NULL CHECK (decision IN ('duplicate')),
+            target_session_id TEXT NOT NULL CHECK (target_session_id != session_id),
+            decided_at REAL NOT NULL
+        );
+        CREATE TABLE workout_details (
+            namespace TEXT NOT NULL,
+            source_id TEXT NOT NULL,
+            app_id TEXT NOT NULL,
+            app_name TEXT NOT NULL,
+            energy REAL, distance REAL, average_heart_rate REAL, maximum_heart_rate REAL,
+            updated_at REAL NOT NULL,
+            PRIMARY KEY (namespace, source_id)
+        );
+        """
+
+    /// Latest totals win. They are written before the evidence page, so a saved workout is never missing its app.
+    func saveDetails(_ details: [HealthWorkoutDetail], namespace: String, at date: Date) throws {
+        guard !details.isEmpty else { return }
+        try database.transaction {
+            for detail in details {
+                func number(_ value: Double?) -> SQLiteValue {
+                    value.map(SQLiteValue.real) ?? .null
+                }
+                try database.run(
+                    """
+                    INSERT INTO workout_details (namespace, source_id, app_id, app_name, energy, distance,
+                        average_heart_rate, maximum_heart_rate, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT (namespace, source_id) DO UPDATE SET app_id = excluded.app_id, app_name = excluded.app_name,
+                        energy = excluded.energy, distance = excluded.distance,
+                        average_heart_rate = excluded.average_heart_rate,
+                        maximum_heart_rate = excluded.maximum_heart_rate, updated_at = excluded.updated_at
+                    """,
+                    [
+                        .text(namespace), .text(detail.sourceID), .text(detail.appID),
+                        .text(detail.appName),
+                        number(detail.activeEnergyKilocalories), number(detail.distanceMeters),
+                        number(detail.averageHeartRate), number(detail.maximumHeartRate),
+                        .real(date.timeIntervalSince1970),
+                    ])
+            }
+        }
+    }
+
+    func removeDetails(_ sourceIDs: [String], namespace: String) throws {
+        for id in sourceIDs {
+            try database.run(
+                "DELETE FROM workout_details WHERE namespace = ? AND source_id = ?",
+                [.text(namespace), .text(id)])
+        }
+    }
+
+    func detail(namespace: String, sourceID: String) throws -> HealthWorkoutDetail? {
+        try database.rows(
+            """
+            SELECT app_id, app_name, energy, distance, average_heart_rate, maximum_heart_rate
+            FROM workout_details WHERE namespace = ? AND source_id = ?
+            """, [.text(namespace), .text(sourceID)]
+        ) { row in
+            func number(_ index: Int32) throws -> Double? {
+                switch try row.value(index) {
+                case .real(let value): value
+                case .integer(let value): Double(value)
+                default: nil
+                }
+            }
+            return HealthWorkoutDetail(
+                sourceID: sourceID, appID: try row.text(0), appName: try row.text(1),
+                activeEnergyKilocalories: try number(2), distanceMeters: try number(3),
+                averageHeartRate: try number(4), maximumHeartRate: try number(5))
+        }.first
     }
 
     func anchor(feedID: String, token: String) throws -> Data? {
@@ -232,14 +351,15 @@ public final class HealthSyncStateStore {
             try database.run(
                 """
                 UPDATE runs SET outcome = ?, finished_at = ?, pages = ?, added = ?, existing = ?, removed = ?,
-                    anchor_reset = ?, error_code = ?, message = ?
+                    anchor_reset = ?, skipped = ?, incomplete = ?, error_code = ?, message = ?
                 WHERE id = ? AND outcome = 'running'
                 """,
                 [
                     .text(result.outcome.rawValue), .real(date.timeIntervalSince1970),
                     .integer(result.pages),
                     .integer(result.added), .integer(result.existing), .integer(result.removed),
-                    .integer(result.anchorReset ? 1 : 0),
+                    .integer(result.anchorReset ? 1 : 0), .integer(result.skipped),
+                    .integer(result.incomplete ? 1 : 0),
                     result.errorCode.map(SQLiteValue.text) ?? .null,
                     result.message.map(SQLiteValue.text) ?? .null, .integer(id),
                 ])
@@ -265,6 +385,17 @@ public final class HealthSyncStateStore {
                         "This workout is already marked as a duplicate of another entry.")
                 }
                 return
+            }
+            // One level only: a hidden copy cannot hold other copies, and a main workout cannot be hidden.
+            guard
+                try database.rows(
+                    "SELECT 1 FROM review_decisions WHERE session_id = ? OR target_session_id = ?",
+                    [.text(target), .text(sessionID)], map: { $0.integer(0) }
+                ).isEmpty
+            else {
+                throw WorkoutError(
+                    "review-decision-chain",
+                    "One of these workouts is already combined with another. Undo that first.")
             }
             try database.run(
                 "INSERT INTO review_decisions (session_id, decision, target_session_id, decided_at) VALUES (?, 'duplicate', ?, ?)",
@@ -292,7 +423,7 @@ public final class HealthSyncStateStore {
         return try database.rows(
             """
             SELECT id, trigger, started_at, finished_at, outcome, pages, added, existing, removed,
-                   anchor_reset, error_code, message
+                   anchor_reset, error_code, message, skipped, incomplete
             FROM runs WHERE family = ? ORDER BY id DESC LIMIT ?
             """, [.text(family.rawValue), .integer(limit)]
         ) { row in
@@ -315,7 +446,8 @@ public final class HealthSyncStateStore {
                 outcome: try row.text(4),
                 pages: row.integer(5), added: row.integer(6), existing: row.integer(7),
                 removed: row.integer(8),
-                anchorReset: row.integer(9) == 1, errorCode: try optionalText(10),
+                anchorReset: row.integer(9) == 1, skipped: row.integer(12),
+                incomplete: row.integer(13) == 1, errorCode: try optionalText(10),
                 message: try optionalText(11))
         }
     }
@@ -360,8 +492,12 @@ public final class HealthSyncEngine {
     }
 
     private struct Tally {
-        var pages = 0, added = 0, existing = 0, removed = 0, anchorReset = false
+        var pages = 0, added = 0, existing = 0, removed = 0, skipped = 0, anchorReset = false,
+            incomplete = false
     }
+
+    /// Operations per evidence page. A large deletion is split; only its last page moves the reader forward.
+    static let operationsPerPage = 400
 
     private func syncFamily(_ family: EvidenceFamily, trigger: HealthSyncTrigger) async
         -> HealthSyncRunResult
@@ -401,7 +537,8 @@ public final class HealthSyncEngine {
             id: Self.feedID(namespace: source.namespace, family: family),
             namespace: source.namespace, family: family, window: Self.liveWindow)
         var staleRetry = false
-        while tally.pages < maxPagesPerRun {
+        read: while true {
+            if tally.pages >= maxPagesPerRun { tally.incomplete = true; return }
             let current = try store.evidenceCheckpoint(feedID: feed.id)
             var anchor: Data?
             if let current {
@@ -413,37 +550,57 @@ public final class HealthSyncEngine {
                 batch = try await source.changes(for: family, since: anchor, limit: pageLimit)
             } catch HealthSourceError.invalidAnchor where anchor != nil {
                 tally.anchorReset = true
+                anchor = nil
                 batch = try await source.changes(for: family, since: nil, limit: pageLimit)
             }
             let operations = try Self.operations(batch, family: family, namespace: source.namespace)
             // A completed read with nothing new leaves the committed position unchanged.
-            if operations.isEmpty { break }
-            guard anchor == nil || batch.anchor != anchor else {
+            if operations.isEmpty && batch.skipped == 0 && !batch.hasMore { return }
+            guard batch.anchor != anchor else {
                 throw WorkoutError(
                     "sync-no-progress", "The Health reader returned changes without advancing.")
             }
-            // Chaining the token to its predecessor keeps tokens unique when a lost anchor
-            // forces a restart that reaches a position the feed has passed before.
-            let token = Self.token(feedID: feed.id, previous: current, anchor: batch.anchor)
-            try state.saveAnchor(feedID: feed.id, token: token, anchor: batch.anchor, at: now())
-            try afterAnchorSaved(family)
-            let page = try EvidencePage(
-                feed: feed, pageID: "page-" + token, expectedCheckpoint: current,
-                nextCheckpoint: token, operations: operations)
-            let receipt: EvidencePageReceipt
-            do {
-                receipt = try store.applyEvidencePage(page, acceptedAt: now())
-            } catch let error as WorkoutError where error.code == "stale-checkpoint" && !staleRetry
-            {
-                // Another writer advanced the feed. Re-read once from its committed position.
-                staleRetry = true
-                continue
+            try state.saveDetails(batch.workoutDetails, namespace: source.namespace, at: now())
+            var chunks = stride(from: 0, to: operations.count, by: Self.operationsPerPage).map {
+                Array(operations[$0..<min($0 + Self.operationsPerPage, operations.count)])
             }
-            tally.pages += 1
-            tally.added += receipt.added; tally.existing += receipt.existing;
-            tally.removed += receipt.removed
-            try state.pruneAnchors(feedID: feed.id, keeping: token)
-            if !batch.hasMore { break }
+            // Passing over unreadable records still moves the reader forward, with an empty page.
+            if chunks.isEmpty { chunks = [[]] }
+            var expected = current
+            for (index, chunk) in chunks.enumerated() {
+                // Earlier parts keep the previous anchor: an interrupted split re-reads and repeats safely.
+                let position = index == chunks.count - 1 ? batch.anchor : anchor
+                // Chaining the token to its predecessor keeps tokens unique when a lost anchor
+                // forces a restart that reaches a position the feed has passed before.
+                let token = Self.token(
+                    feedID: feed.id, previous: expected, anchor: position ?? Data())
+                if let position {
+                    try state.saveAnchor(feedID: feed.id, token: token, anchor: position, at: now())
+                }
+                try afterAnchorSaved(family)
+                let page = try EvidencePage(
+                    feed: feed, pageID: "page-" + token, expectedCheckpoint: expected,
+                    nextCheckpoint: token, operations: chunk)
+                do {
+                    let receipt = try store.applyEvidencePage(page, acceptedAt: now())
+                    tally.added += receipt.added; tally.existing += receipt.existing;
+                    tally.removed += receipt.removed
+                } catch let error as WorkoutError
+                    where error.code == "stale-checkpoint" && !staleRetry
+                {
+                    // Another writer advanced the feed. Re-read once from its committed position.
+                    staleRetry = true
+                    continue read
+                }
+                expected = token
+                tally.pages += 1
+                try state.pruneAnchors(feedID: feed.id, keeping: token)
+            }
+            tally.skipped += batch.skipped
+            if family == .workout {
+                try state.removeDetails(batch.deletedSourceIDs, namespace: source.namespace)
+            }
+            if !batch.hasMore { return }
         }
     }
 
@@ -459,11 +616,6 @@ public final class HealthSyncEngine {
         _ batch: HealthChangeBatch, family: EvidenceFamily,
         namespace: String
     ) throws -> [EvidenceOperation] {
-        guard batch.upserts.count + batch.deletedSourceIDs.count <= 512 else {
-            throw WorkoutError(
-                "sync-page-too-large",
-                "The Health reader returned more changes than one page allows.")
-        }
         let deleted = Set(batch.deletedSourceIDs)
         var fingerprints: [String: String] = [:]
         var operations: [EvidenceOperation] = []
@@ -501,6 +653,6 @@ public final class HealthSyncEngine {
         HealthSyncRunResult(
             family: family, outcome: outcome, pages: tally.pages, added: tally.added,
             existing: tally.existing, removed: tally.removed, anchorReset: tally.anchorReset,
-            errorCode: code, message: message)
+            skipped: tally.skipped, incomplete: tally.incomplete, errorCode: code, message: message)
     }
 }

@@ -65,8 +65,8 @@ def verify(root, scratch):
     expected = {
         "CFBundleExecutable": NAME,
         "CFBundleIdentifier": "org.pulseproject.personal",
-        "CFBundleShortVersionString": "0.3.0",
-        "CFBundleVersion": "3",
+        "CFBundleShortVersionString": "0.4.0",
+        "CFBundleVersion": "4",
         "MinimumOSVersion": "17.0",
         "CFBundleSupportedPlatforms": ["iPhoneOS"],
         "CFBundlePackageType": "APPL",
@@ -128,6 +128,7 @@ def verify(root, scratch):
                 b"PULSE_PERSONAL_HEALTH",
                 b"pulse-personal.synthetic-health",
                 b"PULSE_PERSONAL_SEED",
+                b"PULSE_PERSONAL_TWO_APPS",
                 b"PULSE_PERSONAL_APPEARANCE",
                 b"seed-plan-",
             )

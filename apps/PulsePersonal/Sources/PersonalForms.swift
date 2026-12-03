@@ -60,6 +60,10 @@ struct PersonalForm: View {
     @State private var error: String?
     @State private var matches: [HealthMatch] = []
     @State private var selectedPlan: String?
+    @State private var combine: String?
+    @State private var askingAboutRecordings = false
+    @State private var keepBoth = false
+    @State private var facts: WorkoutFacts?
 
     /// A workout read from Apple Health. Its source summary is fixed; the owner adds details.
     private var imported: WorkoutHistoryEntry? {
@@ -96,8 +100,16 @@ struct PersonalForm: View {
                         PersonalExercise(name: $0.name, catalogID: $0.catalogID, original: $0)
                     })
             }
-            if let old, old.observation != nil, old.revision.phase == .review {
-                _matches = State(initialValue: (try? journal.healthMatches(for: old)) ?? [])
+            if let old {
+                _facts = State(initialValue: try? journal.workoutFacts(for: old))
+                if old.observation != nil {
+                    // A saved workout can still be combined with another app's recording.
+                    let found =
+                        old.revision.phase == .review
+                        ? try? journal.healthMatches(for: old)
+                        : try? journal.recordings(matching: old)
+                    _matches = State(initialValue: found ?? [])
+                }
             }
         case .morning(let old):
             if let row = old?.entry {
@@ -159,6 +171,17 @@ struct PersonalForm: View {
                         "personal.save")
                 }
             }
+            .alert("Two apps recorded this time", isPresented: $askingAboutRecordings) {
+                Button("Combine and count once") {
+                    combine = unansweredRecording; save()
+                }
+                Button("Keep both workouts") {
+                    keepBoth = true; save()
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Keeping both counts two workouts.")
+            }
             .alert(
                 "Couldn’t save entry",
                 isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })
@@ -208,6 +231,9 @@ struct PersonalForm: View {
             if !matches.isEmpty { possibleMatches(imported) }
         } else {
             manualSession
+            if let facts, !facts.apps.isEmpty {
+                Section("Measured by") { WorkoutFactRows(facts: facts) }
+            }
         }
         exerciseSection
     }
@@ -223,6 +249,7 @@ struct PersonalForm: View {
                 LabeledContent("Duration", value: healthDuration(seconds)).accessibilityIdentifier(
                     "personal.health.duration")
             }
+            if let facts { WorkoutFactRows(facts: facts) }
             if entry.sourceRemoved {
                 Label(
                     "Removed from Apple Health. Your entry stays in Pulse.",
@@ -263,13 +290,37 @@ struct PersonalForm: View {
                             Text(planSummary(item)).font(.footnote).foregroundStyle(.secondary)
                         }
                     }.accessibilityIdentifier("personal.health.plan")
+                case .recording(let other, let app):
+                    if entry.revision.phase == .review && other.revision.phase == .review {
+                        Toggle(
+                            isOn: Binding(
+                                get: { combine == other.id }, set: { combine = $0 ? other.id : nil }
+                            )
+                        ) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Combine with \(app)")
+                                Text(entrySummary(other) + ". Counts once.").font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }.accessibilityIdentifier("personal.health.combine")
+                    } else {
+                        Button {
+                            combineSaved(entry, other)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Combine with \(app)")
+                                Text(entrySummary(other) + ". Counts once.").font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }.accessibilityIdentifier("personal.health.combineSaved")
+                    }
                 }
             }
         } header: {
             Text("Possible match")
         } footer: {
             Text(
-                "Mark it as the same workout to keep your entry and skip this copy. Separate workouts can overlap in time."
+                "Combined workouts count once. You can undo this in Review workouts. Leave these alone if they were separate workouts."
             )
         }
     }
@@ -295,6 +346,37 @@ struct PersonalForm: View {
             try journal.markHealthDuplicate(entry, of: existing)
             onSave()
         } catch { self.error = personalMessage(error) }
+    }
+
+    private func combineSaved(_ entry: WorkoutHistoryEntry, _ other: WorkoutHistoryEntry) {
+        do {
+            if entry.revision.phase == .review {
+                try journal.markHealthDuplicate(entry, of: other)
+            } else if other.revision.phase == .review {
+                try journal.markHealthDuplicate(other, of: entry)
+            } else {
+                try journal.combineSaved(entry, other)
+            }
+            onSave()
+        } catch { self.error = personalMessage(error) }
+    }
+
+    private var chosenRecording: WorkoutHistoryEntry? {
+        for match in matches {
+            if case .recording(let other, _) = match, other.id == combine { return other }
+        }
+        return nil
+    }
+
+    /// Another app's copy is still waiting and the owner has not said whether it is the same workout.
+    private var unansweredRecording: String? {
+        guard imported?.revision.phase == .review, combine == nil, !keepBoth else { return nil }
+        for match in matches {
+            if case .recording(let other, _) = match, other.revision.phase == .review {
+                return other.id
+            }
+        }
+        return nil
     }
 
     private var chosenPlan: TrainingPlanItem? {
@@ -469,10 +551,14 @@ struct PersonalForm: View {
                 if let imported {
                     // The Apple Health summary is fixed. Review confirms it; later edits change details only.
                     let rows = try exercises.map { try $0.value() }
+                    if unansweredRecording != nil {
+                        askingAboutRecordings = true
+                        return
+                    }
                     if imported.revision.phase == .review {
                         try journal.confirmHealthWorkout(
                             imported, exercises: rows, feeling: feeling,
-                            plan: chosenPlan, actionID: actionID)
+                            plan: chosenPlan, actionID: actionID, combineWith: chosenRecording)
                     } else if rows != imported.revision.exercises
                         || feeling != imported.revision.feeling
                     {

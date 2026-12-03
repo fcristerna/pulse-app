@@ -1,7 +1,8 @@
 import Foundation
 
 public enum HealthFeedState: String, Sendable {
-    case neverSynced = "never-synced", syncing, fresh, stale, unavailable, failing
+    case neverSynced = "never-synced", syncing, catchingUp = "catching-up", fresh, stale,
+        unavailable, failing
 }
 
 /// What the owner needs to know about one live metric: whether Pulse is reading it,
@@ -62,6 +63,9 @@ public enum HealthSyncStatus {
                 state = .unavailable; code = latest.errorCode
             } else if latest.outcome == HealthSyncOutcome.failed.rawValue {
                 state = .failing; code = latest.errorCode
+            } else if latest.incomplete {
+                // A partial read never counts as up to date.
+                state = .catchingUp; code = nil
             } else if let successDate,
                 now.timeIntervalSince(successDate) <= HealthMetricRegistry.syncStaleAfter
             {
@@ -74,7 +78,8 @@ public enum HealthSyncStatus {
         }
         let anchorReset = lastSuccess?.anchorReset ?? false
         let (headline, guidance) = advice(
-            spec, state: state, code: code, overdue: overdue, anchorReset: anchorReset)
+            spec, state: state, code: code, overdue: overdue, anchorReset: anchorReset,
+            skipped: runs.contains { $0.skipped > 0 })
         // A stopped process leaves its run marked running; count it with the finished problems.
         let stopped = state == .failing && code == "interrupted" && runs.first?.outcome == "running"
         let problemCount = problems.count + (stopped ? 1 : 0)
@@ -87,7 +92,7 @@ public enum HealthSyncStatus {
 
     private static func advice(
         _ spec: HealthMetricSpec, state: HealthFeedState, code: String?,
-        overdue: Bool, anchorReset: Bool
+        overdue: Bool, anchorReset: Bool, skipped: Bool
     ) -> (String, String) {
         let name = spec.title.lowercased()
         var result: (String, String)
@@ -98,6 +103,11 @@ public enum HealthSyncStatus {
             )
         case .syncing:
             result = ("Syncing", "Pulse is reading Apple Health.")
+        case .catchingUp:
+            result = (
+                "Reading history",
+                "Pulse has not read all of your \(name) yet. Keep Pulse open or tap Sync now until this says up to date."
+            )
         case .fresh:
             result =
                 overdue
@@ -143,6 +153,9 @@ public enum HealthSyncStatus {
         if anchorReset && (state == .fresh || state == .stale) {
             result.1 +=
                 " Pulse restarted this reader, so deletions made in Apple Health before the restart cannot be detected."
+        }
+        if skipped {
+            result.1 += " Pulse passed over at least one record it couldn’t read."
         }
         return result
     }
