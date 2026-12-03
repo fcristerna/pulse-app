@@ -20,6 +20,10 @@ final class PersonalCombineUITests: XCTestCase {
     }
 
     private func tap(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        // Lists build rows as they scroll into view.
+        if !element.waitForExistence(timeout: 5) {
+            for _ in 0..<5 where !element.exists { app.swipeUp() }
+        }
         XCTAssertTrue(element.waitForExistence(timeout: 10), file: file, line: line)
         if !element.isHittable {
             for _ in 0..<4 where !element.isHittable { app.swipeUp() }
@@ -77,6 +81,7 @@ final class PersonalCombineUITests: XCTestCase {
         capture("combine-question")
         combine.tap()
         XCTAssertTrue(app.navigationBars["Review workouts"].waitForExistence(timeout: 10))
+        for _ in 0..<5 where !item("personal.health.undo").exists { app.swipeUp() }
         XCTAssertTrue(item("personal.health.undo").waitForExistence(timeout: 10))
         tap(app.navigationBars.buttons.element(boundBy: 0))
         waitFor(item("personal.health.review"), toContain: "4 workouts")

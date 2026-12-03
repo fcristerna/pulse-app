@@ -79,6 +79,22 @@ final class PersonalHealthUITests: XCTestCase {
         capture("health-review-form")
         tap(item("personal.save"))
         XCTAssertTrue(app.navigationBars["Review workouts"].waitForExistence(timeout: 10))
+
+        // A workout from before the 30-day window waits apart and is optional.
+        waitFor(item("personal.health.older"), toContain: "1")
+        tap(item("personal.health.older"))
+        XCTAssertTrue(app.navigationBars["Older workouts"].waitForExistence(timeout: 10))
+        let older = app.buttons.matching(
+            NSPredicate(format: "identifier BEGINSWITH 'personal.health.olderPending.'"))
+        XCTAssertTrue(older.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertEqual(older.count, 1)
+        XCTAssertTrue(older.firstMatch.label.contains("Run"), older.firstMatch.label)
+        capture("health-older")
+        tap(older.firstMatch)
+        XCTAssertTrue(item("personal.save").waitForExistence(timeout: 10))
+        app.buttons["Cancel"].tap()
+        tap(app.navigationBars.buttons.element(boundBy: 0))
+        XCTAssertTrue(app.navigationBars["Review workouts"].waitForExistence(timeout: 10))
         tap(app.navigationBars.buttons.element(boundBy: 0))
         waitFor(item("personal.health.review"), toContain: "4 workouts")
 

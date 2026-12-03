@@ -39,8 +39,8 @@
         /// Apps and totals for the sample workouts. The second app stores distance but no calories or heart rate.
         public static let sampleDetails: [HealthWorkoutDetail] =
             [
-                ("sw1", 402, 121, 148), ("sw2", 118, 104, 126), ("sw3", 131, 138, 161),
-                ("sw4", 371, 118, 144), ("sw5", 96, 102, 119),
+                ("sw0", 290, 149, 172), ("sw1", 402, 121, 148), ("sw2", 118, 104, 126),
+                ("sw3", 131, 138, 161), ("sw4", 371, 118, 144), ("sw5", 96, 102, 119),
             ].map {
                 HealthWorkoutDetail(
                     sourceID: $0.0, appID: HealthWorkoutDetail.appleWorkoutID,
@@ -94,6 +94,7 @@
                 }
             }
             let sessions: [(String, String, WorkoutActivity, Int, Int, TimeInterval)] = [
+                ("sw0", "running", .run, -40, 7, 1_800),
                 ("sw1", "traditionalStrengthTraining", .strength, -8, 17, 3_920.5),
                 ("sw2", "walking", .walk, -5, 18, 1_510),
                 ("sw3", "stairClimbing", .stairStepper, -4, 7, 901.5),
