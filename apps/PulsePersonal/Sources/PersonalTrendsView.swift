@@ -1,6 +1,5 @@
 import Charts
 import SwiftUI
-import UIKit
 
 // Trends tab.
 
@@ -21,13 +20,7 @@ enum TrendsPalette {
     }
 
     private static func dynamic(light: UInt32, dark: UInt32) -> Color {
-        Color(
-            uiColor: UIColor { traits in
-                let hex = traits.userInterfaceStyle == .dark ? dark : light
-                return UIColor(
-                    red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
-                    blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
-            })
+        PulseTheme.adaptive(light: light, dark: dark)
     }
 }
 
@@ -286,9 +279,10 @@ private struct TrendsStatusRow: View {
                             for: synced, relativeTo: trends.generatedAt))
         }
         if trends.pendingReviews > 0 {
-            parts.append(
+            let count =
                 trends.pendingReviews == 1
-                    ? "1 workout to review" : "\(trends.pendingReviews) workouts to review")
+                ? "1 workout to review" : "\(trends.pendingReviews) workouts to review"
+            parts.append(model.readOnly ? count + " on your iPhone" : count)
         }
         return parts.isEmpty ? "Open Data health" : parts.joined(separator: " · ")
     }
@@ -599,7 +593,7 @@ private struct TrendDetail<ChartContent: View, Legend: View, Rows: View>: View {
         .scrollContentBackground(.hidden)
         .background(PulseTheme.paper)
         .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
     }
 }
 

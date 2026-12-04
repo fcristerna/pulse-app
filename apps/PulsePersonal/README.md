@@ -18,6 +18,10 @@ The app reads the current clock and time zone when it opens, becomes active, or 
 
 The separate Pulse Demo bundle owns its sample data. The apps compile the same workout domain and share the read-only exercise catalog, picker and artwork. Each app has its own files and preferences.
 
+## Pulse for Mac
+
+The **PulseMac** scheme builds Pulse for Mac. It shows Today, Trends, History and Data health from a private, read-only copy of the iPhone stores. On the iPhone, turn on **Data health → Your Mac → Copy to my Mac**. The Mac job in `Replica/replica.py` takes the copy through Xcode while the iPhone is unlocked nearby.
+
 ## Reproduce on a Mac
 
 From the repository root, run both native SQLite scenarios with the installed Swift toolchain.
@@ -25,6 +29,7 @@ From the repository root, run both native SQLite scenarios with the installed Sw
 ```sh
 bash apps/PulsePersonal/Tests/run-journal.sh
 bash apps/PulsePersonal/Tests/run-planning.sh
+bash apps/PulsePersonal/Tests/run-replica.sh
 ```
 
 For the UI journey, use the checked-in Xcode project and an installed iPhone 17 simulator runtime for iOS 26.5. The script creates and deletes its own simulator and temporary build directory. The journal and planning suites run separately, each with a fresh Personal container. Supply a new absolute directory for the logs, both XCTest summaries and screenshots. To select another installed runtime or device type, set `PULSE_TEST_RUNTIME` or `PULSE_TEST_DEVICE_TYPE` to its CoreSimulator identifier.

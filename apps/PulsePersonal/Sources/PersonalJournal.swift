@@ -22,6 +22,14 @@ final class PersonalJournal {
     let metrics: HealthMetricStore
     private let weight: BodyWeightStore
     private let diary: SleepEnergyStore
+    /// The folder that holds every store.
+    let directory: URL
+    /// Every store file, in the order the Mac replica lists them.
+    static let storeNames = [
+        "workouts.sqlite", "weight.sqlite", "morning.sqlite", "availability.sqlite",
+        "classes.sqlite",
+        "health-sync.sqlite", "metrics.sqlite",
+    ]
 
     init(
         root: URL, now: @escaping () -> Date = Date.init,
@@ -32,6 +40,7 @@ final class PersonalJournal {
         do {
             guard root.isFileURL else { throw Self.storageError }
             let directory = root.appendingPathComponent("PulsePersonal", isDirectory: true)
+            self.directory = directory
             try Self.prepare(directory)
             training = try WorkoutStore(file: directory.appendingPathComponent("workouts.sqlite"))
             availability = try ManualAvailabilityStore(
@@ -76,11 +85,7 @@ final class PersonalJournal {
             #endif
         #endif
         try manager.setAttributes(attributes, ofItemAtPath: directory.path)
-        for name in [
-            "workouts.sqlite", "weight.sqlite", "morning.sqlite", "availability.sqlite",
-            "classes.sqlite",
-            "health-sync.sqlite", "metrics.sqlite",
-        ] {
+        for name in storeNames {
             for suffix in ["", "-journal", "-shm", "-wal"] {
                 let path = directory.appendingPathComponent(name + suffix).path
                 if lstat(path, &metadata) == 0 {

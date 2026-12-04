@@ -218,7 +218,7 @@ struct MetricDetailView: View {
         .scrollContentBackground(.hidden)
         .background(PulseTheme.paper)
         .navigationTitle(metric.title)
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -430,7 +430,7 @@ struct MetricValuesList: View {
         .scrollContentBackground(.hidden)
         .background(PulseTheme.paper)
         .navigationTitle(metric.title)
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
     }
 
     private func text(_ day: TrendDay) -> String {
@@ -473,7 +473,7 @@ struct MetricInfoSheet: View {
                 }
             }
             .navigationTitle(metric.title)
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
@@ -513,7 +513,8 @@ struct TodaySummaryGrid: View {
     var body: some View {
         let tiles = TodaySummary.tiles(
             board: model.board, plans: model.current?.plans ?? [],
-            now: model.journal?.now() ?? Date(), zone: model.journal?.zone() ?? .current)
+            now: model.journal?.now() ?? Date(), zone: model.journal?.zone() ?? .current,
+            planHint: model.readOnly ? "Plan sessions on your iPhone." : "Plan sessions in Week.")
         if size.isAccessibilitySize {
             VStack(spacing: 10) { ForEach(tiles) { cell($0) } }
         } else {
@@ -572,10 +573,7 @@ private struct TodayTileView: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, minHeight: 112, maxHeight: .infinity, alignment: .topLeading)
-        .background(
-            Color(uiColor: .secondarySystemGroupedBackground),
-            in: RoundedRectangle(cornerRadius: 14)
-        )
+        .background(PulseTheme.card, in: RoundedRectangle(cornerRadius: 14))
         .contentShape(RoundedRectangle(cornerRadius: 14))
         .accessibilityElement(children: .combine)
     }

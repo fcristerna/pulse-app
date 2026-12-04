@@ -165,7 +165,7 @@ struct PersonalForm: View {
                     .frame(maxWidth: .infinity).padding(.vertical, 7).background(.bar)
             }
             .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .scrollDismissesKeyboard(.interactively)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -419,7 +419,7 @@ struct PersonalForm: View {
                 .accessibilityIdentifier("personal.started")
             LabeledContent("Minutes") {
                 TextField("Optional", text: $duration).multilineTextAlignment(.trailing)
-                    .keyboardType(.numberPad).accessibilityLabel("Minutes").accessibilityIdentifier(
+                    .numberEntry().accessibilityLabel("Minutes").accessibilityIdentifier(
                         "personal.duration")
             }
         } header: {
@@ -446,13 +446,13 @@ struct PersonalForm: View {
                         TextField("Optional", text: $exercise.repetitions).multilineTextAlignment(
                             .trailing
                         )
-                        .keyboardType(.numberPad).accessibilityLabel("Repetitions")
+                        .numberEntry().accessibilityLabel("Repetitions")
                     }
                     LabeledContent("Load (kg)") {
                         TextField("Optional", text: $exercise.kilograms).multilineTextAlignment(
                             .trailing
                         )
-                        .keyboardType(.decimalPad).accessibilityLabel("Load in kilograms")
+                        .numberEntry(decimal: true).accessibilityLabel("Load in kilograms")
                     }
                 }
             }
@@ -482,7 +482,7 @@ struct PersonalForm: View {
 
     @ViewBuilder private var measurement: some View {
         Section {
-            TextField("Weight", text: $weight).keyboardType(.decimalPad).accessibilityIdentifier(
+            TextField("Weight", text: $weight).numberEntry(decimal: true).accessibilityIdentifier(
                 "personal.weight")
             Picker("Unit", selection: $unit) {
                 Text("Kilograms").tag(BodyWeightUnit.kg)

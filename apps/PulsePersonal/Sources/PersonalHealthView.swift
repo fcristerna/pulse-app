@@ -181,9 +181,14 @@ struct PersonalHealthView: View {
 
     var body: some View {
         List {
+            if let copy = model.copy {
+                CopySection(copy: copy, now: model.journal?.now() ?? Date())
+            }
             Section {
                 HealthSummaryRow(model: model)
-                if model.healthConnected {
+                if model.readOnly {
+                    EmptyView()
+                } else if model.healthConnected {
                     Button {
                         Task { await model.syncHealth(.manual, force: true) }
                     } label: {
@@ -238,16 +243,18 @@ struct PersonalHealthView: View {
                     .foregroundStyle(PulseTheme.muted)
                 }
             }
+            if !model.readOnly { ReplicaSection(model: model) }
             Section("This app") {
                 LabeledContent("Reads from", value: model.healthSourceLabel)
-                if let expiry = model.signingExpiry {
+                if model.readOnly {
+                    EmptyView()
+                } else if let expiry = model.signingExpiry {
                     let days = Int((expiry.timeIntervalSinceNow / 86_400).rounded(.up))
                     LabeledContent("Signing expires", value: dayAndTime(expiry, zone: .current))
                     if days <= SigningInfo.warningDays {
-                        Label(
-                            "Reinstall Pulse from your Mac before it expires. Free signing lasts 7 days.",
-                            systemImage: "exclamationmark.triangle.fill"
-                        ).foregroundStyle(.orange)
+                        WarningLabel(
+                            "Reinstall Pulse from your Mac before it expires. Free signing lasts 7 days."
+                        )
                     }
                 } else {
                     LabeledContent("Signing", value: "No profile in this build")
@@ -255,7 +262,11 @@ struct PersonalHealthView: View {
             }
             Section {
                 Text(
-                    "Health data stays on this iPhone in Pulse’s protected storage. Pulse reads Apple Health and never writes to it."
+                    model.readOnly
+                        ? "This is a read-only copy from your iPhone, kept in a private folder on this Mac. Pulse for Mac never reads Apple Health and never changes anything on the iPhone."
+                        : model.replicaEnabled
+                            ? "Health data stays in Pulse’s protected storage on this iPhone and, while Copy to my Mac is on, in a private copy on your Mac. Pulse reads Apple Health and never writes to it."
+                            : "Health data stays on this iPhone in Pulse’s protected storage. Pulse reads Apple Health and never writes to it."
                 )
                 .font(.footnote).foregroundStyle(PulseTheme.muted)
             }
@@ -264,6 +275,74 @@ struct PersonalHealthView: View {
         .background(PulseTheme.paper)
         .navigationTitle("Data health")
         .refreshable { await model.syncHealth(.manual, force: true) }
+    }
+}
+
+/// Where the Mac's data comes from, and how old it is.
+struct CopySection: View {
+    let copy: PersonalCopy
+    let now: Date
+
+    var body: some View {
+        Section {
+            LabeledContent("Copied from iPhone", value: relative(copy.copiedAt, to: now))
+                .accessibilityIdentifier("mac.copy.copied")
+            LabeledContent("iPhone snapshot", value: dayAndTime(copy.createdAt, zone: .current))
+            LabeledContent("Pulse on iPhone", value: copy.app)
+            if now.timeIntervalSince(copy.copiedAt) > CopyAge.staleAfter {
+                WarningLabel(
+                    "This copy is more than a day old. Unlock your iPhone near this Mac to update it."
+                )
+            }
+        } header: {
+            Text("Copy from iPhone")
+        }
+    }
+}
+
+enum CopyAge {
+    static let staleAfter: TimeInterval = 86_400
+
+    static func text(_ copy: PersonalCopy, now: Date) -> String {
+        "Copied from iPhone " + relative(copy.copiedAt, to: now)
+    }
+}
+
+/// Copy to my Mac. The Mac reads the copy through Xcode while this iPhone is unlocked.
+private struct ReplicaSection: View {
+    @ObservedObject var model: PersonalModel
+
+    var body: some View {
+        Section {
+            Toggle(isOn: Binding(get: { model.replicaEnabled }, set: { model.setReplica($0) })) {
+                Label("Copy to my Mac", systemImage: "laptopcomputer.and.iphone")
+            }
+            .accessibilityIdentifier("personal.replica.toggle")
+            if model.replicaEnabled {
+                if let last = model.replicaLast, last.enabled,
+                    let made = ReplicaExport.date(last.createdAt)
+                {
+                    LabeledContent(
+                        "Copy ready", value: relative(made, to: model.journal?.now() ?? Date())
+                    )
+                    .accessibilityIdentifier("personal.replica.ready")
+                } else {
+                    LabeledContent("Copy ready", value: "Preparing…")
+                }
+            }
+            if let problem = model.replicaProblem {
+                WarningLabel(problem)
+            }
+        } header: {
+            Text("Your Mac")
+        } footer: {
+            Text(
+                model.replicaEnabled
+                    ? "Pulse keeps a read-only copy ready after each change. Your Mac takes it through Xcode while this iPhone is unlocked. Turning this off removes the copy here, and your Mac removes its copy at its next check."
+                    : "Pulse for Mac shows the same data from a private copy. Your Mac takes it through Xcode while this iPhone is unlocked. Nothing goes to the internet."
+            )
+            .foregroundStyle(PulseTheme.muted)
+        }
     }
 }
 

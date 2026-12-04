@@ -1,6 +1,5 @@
 import Charts
 import SwiftUI
-import UIKit
 
 // One chart system for every Health metric. Colors were checked for contrast
 // and color blindness against the list surfaces #FFFFFF and #1C1C1E (December 3, 2026).
@@ -37,13 +36,7 @@ enum MetricPalette {
     }
 
     static func dynamic(light: UInt32, dark: UInt32) -> Color {
-        Color(
-            uiColor: UIColor { traits in
-                let hex = traits.userInterfaceStyle == .dark ? dark : light
-                return UIColor(
-                    red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
-                    blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
-            })
+        PulseTheme.adaptive(light: light, dark: dark)
     }
 }
 

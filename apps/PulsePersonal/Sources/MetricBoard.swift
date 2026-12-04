@@ -221,16 +221,18 @@ struct TodayTile: Identifiable, Sendable {
 
 /// Sleep, recovery, movement and the plan, in the order a morning asks about them.
 enum TodaySummary {
-    static func tiles(board: MetricBoard?, plans: [TrainingPlanItem], now: Date, zone: TimeZone)
-        -> [TodayTile]
-    {
+    /// `planHint` tells where sessions are planned: Week on the iPhone; the Mac copy cannot plan.
+    static func tiles(
+        board: MetricBoard?, plans: [TrainingPlanItem], now: Date, zone: TimeZone,
+        planHint: String = "Plan sessions in Week."
+    ) -> [TodayTile] {
         var tiles: [TodayTile] = []
         if let board {
             if let tile = sleep(board) { tiles.append(tile) }
             if let tile = recovery(board) { tiles.append(tile) }
             if let tile = movement(board) { tiles.append(tile) }
         }
-        tiles.append(plan(plans, now: now, zone: zone))
+        tiles.append(plan(plans, now: now, zone: zone, hint: planHint))
         return tiles
     }
 
@@ -313,7 +315,9 @@ enum TodaySummary {
             metricID: steps.id)
     }
 
-    private static func plan(_ plans: [TrainingPlanItem], now: Date, zone: TimeZone) -> TodayTile {
+    private static func plan(_ plans: [TrainingPlanItem], now: Date, zone: TimeZone, hint: String)
+        -> TodayTile
+    {
         let today = SleepEnergyCalendar.dayString(now, zone: zone)
         let todays = plans.filter { item in
             (try? EvidenceInstant(item.session.start).date).map {
@@ -338,7 +342,7 @@ enum TodaySummary {
         }
         return TodayTile(
             id: "plan", title: "Plan", symbol: "calendar", group: nil, value: "Nothing planned",
-            lines: ["Plan sessions in Week."], metricID: nil)
+            lines: [hint], metricID: nil)
     }
 
     static func activityTitle(_ activity: WorkoutActivity) -> String {

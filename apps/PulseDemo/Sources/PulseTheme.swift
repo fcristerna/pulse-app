@@ -1,5 +1,9 @@
 import SwiftUI
-import UIKit
+#if canImport(UIKit)
+    import UIKit
+#else
+    import AppKit
+#endif
 
 enum PulseTheme {
     static let paper = adaptive(light: 0xF6F2EF, dark: 0x191717)
@@ -11,21 +15,75 @@ enum PulseTheme {
     static let watchInk = Color(red: 249 / 255, green: 246 / 255, blue: 236 / 255)
     static let watchMuted = Color(red: 214 / 255, green: 217 / 255, blue: 212 / 255)
     static let ochre = Color(red: 216 / 255, green: 173 / 255, blue: 85 / 255)
-    static let actionInk = Color(uiColor: color(0x191414))
+    static let actionInk = adaptive(light: 0x191414, dark: 0x191414)
     static let danger = adaptive(light: 0x8B2F27, dark: 0xFF9B8D)
 
     static let pageTitle = Font.system(.largeTitle, design: .serif, weight: .medium)
     static let sectionTitle = Font.system(.title2, design: .serif, weight: .medium)
 
-    private static func adaptive(light: UInt32, dark: UInt32) -> Color {
-        Color(
-            uiColor: UIColor { traits in color(traits.userInterfaceStyle == .dark ? dark : light) })
+    /// A color with one value for light and one for dark appearance, on iOS and macOS.
+    static func adaptive(light: UInt32, dark: UInt32) -> Color {
+        #if canImport(UIKit)
+            Color(
+                uiColor: UIColor { traits in
+                    color(traits.userInterfaceStyle == .dark ? dark : light)
+                })
+        #else
+            Color(
+                nsColor: NSColor(name: nil) { look in
+                    color(look.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light)
+                })
+        #endif
     }
 
-    private static func color(_ hex: UInt32) -> UIColor {
-        UIColor(
-            red: CGFloat((hex >> 16) & 255) / 255, green: CGFloat((hex >> 8) & 255) / 255,
-            blue: CGFloat(hex & 255) / 255, alpha: 1)
+    #if canImport(UIKit)
+        private static func color(_ hex: UInt32) -> UIColor {
+            UIColor(
+                red: CGFloat((hex >> 16) & 255) / 255, green: CGFloat((hex >> 8) & 255) / 255,
+                blue: CGFloat(hex & 255) / 255, alpha: 1)
+        }
+    #else
+        private static func color(_ hex: UInt32) -> NSColor {
+            NSColor(
+                srgbRed: CGFloat((hex >> 16) & 255) / 255, green: CGFloat((hex >> 8) & 255) / 255,
+                blue: CGFloat(hex & 255) / 255, alpha: 1)
+        }
+    #endif
+
+    /// The raised card on a grouped list.
+    static var card: Color {
+        #if canImport(UIKit)
+            Color(uiColor: .secondarySystemGroupedBackground)
+        #else
+            Color(nsColor: .controlBackgroundColor)
+        #endif
+    }
+}
+
+/// iOS-only presentation settings that have no meaning on the Mac.
+extension View {
+    @ViewBuilder func inlineNavigationTitle() -> some View {
+        #if os(iOS)
+            navigationBarTitleDisplayMode(.inline)
+        #else
+            self
+        #endif
+    }
+
+    @ViewBuilder func numberEntry(decimal: Bool = false) -> some View {
+        #if os(iOS)
+            keyboardType(decimal ? .decimalPad : .numberPad)
+        #else
+            self
+        #endif
+    }
+
+    @ViewBuilder func noAutocapitalization() -> some View {
+        #if os(iOS)
+            textInputAutocapitalization(.never)
+        #else
+            self
+        #endif
     }
 }
 

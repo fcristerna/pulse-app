@@ -2,6 +2,7 @@ name: PulsePersonal
 options:
   deploymentTarget:
     iOS: "17.0"
+    macOS: "14.0"
 
 settings:
   base:
@@ -38,8 +39,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: org.pulseproject.personal
         TARGETED_DEVICE_FAMILY: "1"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
-        MARKETING_VERSION: "0.5.0"
-        CURRENT_PROJECT_VERSION: "5"
+        MARKETING_VERSION: "0.6.0"
+        CURRENT_PROJECT_VERSION: "6"
         INFOPLIST_KEY_CFBundleDisplayName: Pulse Personal
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_NSHealthShareUsageDescription: "Pulse reads your workouts, sleep, heart and recovery, daily activity, walking, body and daylight measurements to show your training, sleep and trends. It never reads routes or location, and the data stays on this iPhone."
@@ -49,6 +50,57 @@ targets:
       configs:
         Debug:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+    dependencies:
+      - sdk: libsqlite3.tbd
+  # Pulse for Mac: reads the private copy the Mac job takes. No HealthKit, no network, no signing account.
+  PulseMac:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources
+        excludes:
+          - "PulsePersonalApp.swift"
+          - "HealthKitChangeSource.swift"
+          - "HealthKitMetricSource.swift"
+      - Mac
+      - path: ../../modules/WorkoutLog/Sources
+        name: WorkoutLog
+        excludes:
+          - "SampleHealthEvidence.swift"
+          - "PilotVaultFiles.swift"
+          - "PrivatePilotVault.swift"
+          - "OwnerAttachmentCoordinator.swift"
+          - "SealedAttachmentStore.swift"
+          - "MealJournal*.swift"
+          - "HabitJournal.swift"
+          - "HealthRangeProjection.swift"
+      - ../PulseDemo/Sources/PulseTheme.swift
+      - ../PulseDemo/Sources/ExerciseCatalog.swift
+      - ../PulseDemo/Sources/ExercisePickerView.swift
+      - path: ../PulseDemo/Resources/ExerciseCatalog.v1.json
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_NAME: Pulse
+        PRODUCT_BUNDLE_IDENTIFIER: org.pulseproject.mac
+        MARKETING_VERSION: "0.6.0"
+        CURRENT_PROJECT_VERSION: "6"
+        INFOPLIST_KEY_CFBundleDisplayName: Pulse
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.healthcare-fitness
+        INFOPLIST_KEY_NSHumanReadableCopyright: ""
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+        ENABLE_HARDENED_RUNTIME: NO
+        ENABLE_APP_SANDBOX: NO
+        COMBINE_HIDPI_IMAGES: YES
+      configs:
+        Debug:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+        Release:
+          # No debugger attach and no injected libraries in the copy the owner runs.
+          CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
+          ENABLE_HARDENED_RUNTIME: YES
     dependencies:
       - sdk: libsqlite3.tbd
   PulsePersonalUITests:
@@ -73,3 +125,7 @@ schemes:
       targets:
         - name: PulsePersonalUITests
           parallelizable: false
+  PulseMac:
+    build:
+      targets:
+        PulseMac: all

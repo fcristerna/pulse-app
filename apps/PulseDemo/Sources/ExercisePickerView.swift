@@ -207,7 +207,7 @@ struct ExercisePickerView: View {
                 prompt: Text("Search exercises").foregroundColor(PulseTheme.muted)
             )
             .font(.body)
-            .textInputAutocapitalization(.never)
+            .noAutocapitalization()
             .autocorrectionDisabled()
             .submitLabel(.search)
             .focused($searchFocused)
@@ -531,7 +531,7 @@ struct ExercisePickerView: View {
             .background(PulseTheme.paper)
             .foregroundStyle(PulseTheme.ink)
             .navigationTitle("Filters")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Clear", action: clearFilters)
