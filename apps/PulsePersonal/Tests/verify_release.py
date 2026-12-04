@@ -65,8 +65,8 @@ def verify(root, scratch):
     expected = {
         "CFBundleExecutable": NAME,
         "CFBundleIdentifier": "org.pulseproject.personal",
-        "CFBundleShortVersionString": "0.5.0",
-        "CFBundleVersion": "5",
+        "CFBundleShortVersionString": "0.6.0",
+        "CFBundleVersion": "6",
         "MinimumOSVersion": "17.0",
         "CFBundleSupportedPlatforms": ["iPhoneOS"],
         "CFBundlePackageType": "APPL",
