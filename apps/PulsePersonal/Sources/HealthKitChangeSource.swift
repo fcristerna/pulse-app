@@ -33,12 +33,14 @@ final class HealthKitChangeSource: HealthChangeSource {
     func authorizationNeeded() async -> Bool {
         guard Self.isAvailable else { return false }
         let status = try? await store.statusForAuthorizationRequest(
-            toShare: [], read: Self.readTypes)
+            toShare: [], read: Self.requestedTypes)
         return status != .unnecessary
     }
 
+    /// Workouts and recovery for the evidence ledger, plus every metric in the catalog. Asking again
+    /// after an update shows only the types the owner has not answered yet.
     func requestAuthorization() async throws {
-        try await store.requestAuthorization(toShare: [], read: Self.readTypes)
+        try await store.requestAuthorization(toShare: [], read: Self.requestedTypes)
     }
 
     func changes(for family: EvidenceFamily, since anchor: Data?, limit: Int) async throws

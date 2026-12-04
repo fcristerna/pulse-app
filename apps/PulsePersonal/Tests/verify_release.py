@@ -65,8 +65,8 @@ def verify(root, scratch):
     expected = {
         "CFBundleExecutable": NAME,
         "CFBundleIdentifier": "org.pulseproject.personal",
-        "CFBundleShortVersionString": "0.4.0",
-        "CFBundleVersion": "4",
+        "CFBundleShortVersionString": "0.5.0",
+        "CFBundleVersion": "5",
         "MinimumOSVersion": "17.0",
         "CFBundleSupportedPlatforms": ["iPhoneOS"],
         "CFBundlePackageType": "APPL",
@@ -135,6 +135,26 @@ def verify(root, scratch):
         ),
         "Generated Health reader or design-review controls found in Release",
     )
+    # Owner-approved metric list of 2026-12-03: routes, location, ECG, heart alerts, reproductive health,
+    # alcohol and sleep apnea are never read.
+    require(
+        all(
+            key not in binary
+            for key in (
+                b"SyntheticMetrics",
+                b"WorkoutRoute",
+                b"Electrocardiogram",
+                b"MenstrualFlow",
+                b"SleepApneaEvent",
+                b"BreathingDisturbances",
+                b"BloodAlcohol",
+                b"AlcoholicBeverages",
+                b"IrregularHeartRhythm",
+                b"AtrialFibrillation",
+            )
+        ),
+        "Generated metrics or an excluded Health type found in Release",
+    )
     require((app / "Assets.car").stat().st_size > 0, "Missing compiled offline assets")
     catalog = (app / "ExerciseCatalog.v1.json").read_bytes()
     require(
@@ -166,6 +186,7 @@ def verify(root, scratch):
         device_contacted=False,
         healthkit_declared=True,
         healthkit_read_only=True,
+        excluded_health_types_present=False,
         synthetic_health_reader_present=False,
         design_review_controls_present=False,
         icloud_declared=False,

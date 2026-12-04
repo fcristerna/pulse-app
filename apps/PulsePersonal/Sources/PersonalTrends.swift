@@ -11,6 +11,9 @@ struct TrendDay: Equatable, Sendable {
     let value: Double
     /// Number of samples averaged into `value`.
     let samples: Int
+    /// Lowest and highest single reading of the day, for metrics read as daily averages.
+    var low: Double? = nil
+    var high: Double? = nil
 }
 
 /// The owner's usual range for a metric: the interquartile range of daily values before the latest day.

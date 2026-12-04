@@ -73,42 +73,143 @@ final class PersonalTrendsUITests: XCTestCase {
         tab.tap()
     }
 
-    func testTrendsSummarizeRecoveryTrainingEnergyAndFitness() throws {
+    private func open(_ element: XCUIElement, title: String) {
+        reveal(element)
+        element.tap()
+        XCTAssertTrue(
+            app.navigationBars[title].waitForExistence(timeout: 10), "Expected the \(title) screen")
+    }
+
+    private func back() {
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        settle()
+    }
+
+    /// Segments read W, M, 6M and Y on screen; VoiceOver and tests use their full names.
+    private func range(_ name: String) {
+        let button = item("personal.metric.range").buttons[name]
+        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        button.tap()
+        settle()
+    }
+
+    func testTodaySummaryOpensMetrics() throws {
+        launch("light")
+        waitFor(item("personal.today.sleep"), toContain: "min")
+        waitFor(item("personal.today.recovery"), toContain: "usual range")
+        waitFor(item("personal.today.movement"), toContain: "steps")
+        waitFor(item("personal.today.plan"), toContain: "Plan")
+        capture("today-light")
+        item("personal.today.sleep").tap()
+        XCTAssertTrue(app.navigationBars["Time asleep"].waitForExistence(timeout: 10))
+        capture("today-sleep-detail")
+        reveal(app.staticTexts["Last night"])
+        XCTAssertTrue(app.staticTexts["Deep"].exists)
+        capture("today-sleep-night")
+    }
+
+    func testTrendsShowFavoritesAndEveryGroup() throws {
         launch("light")
         openTrends()
         waitFor(item("personal.trends.status"), toContain: "up to date")
-        waitFor(item("personal.trends.restingHeartRate"), toContain: "usual range")
-        waitFor(item("personal.trends.hrv"), toContain: "usual range")
-        capture("trends-light-top")
+        waitFor(item("personal.favorite.sleep.asleep"), toContain: "Last night")
+        waitFor(item("personal.favorite.heart.resting"), toContain: "usual range")
+        capture("trends-light-favorites")
+        reveal(item("personal.favorite.day.steps"))
+        waitFor(item("personal.favorite.day.steps"), toContain: "Daily average")
 
-        reveal(item("personal.trends.fitness"))
-        waitFor(item("personal.trends.training"), toContain: "min")
-        waitFor(item("personal.trends.energy"), toContain: "of 5")
-        waitFor(item("personal.trends.fitness"), toContain: "mL/kg/min")
-        capture("trends-light-bottom")
+        // Every group with data, Pulse's own cards inside their groups, empty metrics hidden.
+        for id in [
+            "personal.metric.sleep.bedtime", "personal.metric.heart.range",
+            "personal.trends.energy",
+            "personal.trends.training", "personal.metric.workout.effort",
+            "personal.metric.day.activeEnergy",
+            "personal.metric.walk.speed", "personal.metric.body.weight",
+            "personal.metric.light.daylight",
+        ] {
+            reveal(item(id))
+        }
+        capture("trends-light-groups")
+        XCTAssertFalse(
+            item("personal.metric.workout.contact").exists, "A metric without data stays hidden")
+        XCTAssertFalse(
+            item("personal.metric.sound.headphones").exists, "A metric without data stays hidden")
+    }
 
-        item("personal.trends.training").tap()
-        XCTAssertTrue(app.navigationBars["Training volume"].waitForExistence(timeout: 10))
-        capture("trends-light-training-detail")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+    func testMetricDetailPeriodsValuesAndFavorites() throws {
+        launch("light")
+        openTrends()
+        open(item("personal.favorite.day.steps"), title: "Steps")
+        waitFor(item("personal.metric.change"), toContain: "7 days before")
+        capture("detail-steps-week")
+        range("Month"); capture("detail-steps-month")
+        range("6 months"); capture("detail-steps-6-months")
+        range("Year"); capture("detail-steps-year")
 
-        app.swipeDown(); app.swipeDown()
+        reveal(item("personal.metric.info"))
+        item("personal.metric.info").tap()
+        XCTAssertTrue(
+            app.staticTexts["Each value"].waitForExistence(timeout: 5)
+                || app.otherElements["Each value"].waitForExistence(timeout: 2))
+        capture("detail-steps-info")
+        app.buttons["Done"].tap()
         settle()
-        item("personal.trends.restingHeartRate").tap()
-        XCTAssertTrue(app.navigationBars["Resting heart rate"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["How it’s calculated"].waitForExistence(timeout: 5))
-        capture("trends-light-recovery-detail")
+
+        reveal(item("personal.metric.values"))
+        item("personal.metric.values").tap()
+        XCTAssertTrue(
+            app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'steps'")).firstMatch
+                .waitForExistence(timeout: 10))
+        capture("detail-steps-values")
+        back()
+
+        // Removing a favorite takes its card off Trends; the metric stays in its group.
+        let star = item("personal.metric.favorite")
+        XCTAssertEqual(star.label, "Remove from favorites")
+        star.tap()
+        XCTAssertEqual(star.label, "Add to favorites")
+        back()
+        XCTAssertFalse(item("personal.favorite.day.steps").waitForExistence(timeout: 3))
+        open(item("personal.metric.day.steps"), title: "Steps")
+        item("personal.metric.favorite").tap()
+        back()
+    }
+
+    func testSleepHeartAndSparseDetails() throws {
+        launch("light")
+        openTrends()
+        open(item("personal.favorite.sleep.asleep"), title: "Time asleep")
+        XCTAssertTrue(app.staticTexts["Deep"].waitForExistence(timeout: 10))
+        capture("detail-sleep-stages")
+        back()
+        open(item("personal.metric.sleep.bedtime"), title: "Fell asleep")
+        capture("detail-sleep-schedule")
+        range("6 months"); capture("detail-sleep-schedule-6-months")
+        back()
+        open(item("personal.metric.heart.range"), title: "Heart rate")
+        XCTAssertTrue(app.staticTexts["Highest reading"].waitForExistence(timeout: 5))
+        capture("detail-heart-range")
+        back()
+        open(item("personal.metric.body.weight"), title: "Weight from Health")
+        XCTAssertTrue(item("personal.metric.chart").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Latest"].exists)
+        capture("detail-weight-sparse")
     }
 
     func testTrendsInDarkAppearance() throws {
         launch("dark")
+        waitFor(item("personal.today.sleep"), toContain: "min")
+        capture("today-dark")
         openTrends()
         waitFor(item("personal.trends.status"), toContain: "up to date")
-        capture("trends-dark-top")
-        reveal(item("personal.trends.fitness"))
-        capture("trends-dark-bottom")
-        item("personal.trends.energy").tap()
-        XCTAssertTrue(app.navigationBars["Morning energy"].waitForExistence(timeout: 10))
+        capture("trends-dark-favorites")
+        open(item("personal.favorite.sleep.asleep"), title: "Time asleep")
+        capture("detail-dark-sleep-stages")
+        back()
+        open(item("personal.metric.sleep.bedtime"), title: "Fell asleep")
+        capture("detail-dark-sleep-schedule")
+        back()
+        open(item("personal.trends.energy"), title: "Morning energy")
         capture("trends-dark-energy-detail")
     }
 }

@@ -83,8 +83,13 @@ enum HealthTone: Int, Comparable {
     static func < (lhs: Self, rhs: Self) -> Bool { lhs.rawValue < rhs.rawValue }
 
     init(_ feed: HealthFeedStatus) {
-        switch feed.state {
-        case .fresh: self = feed.samplesOverdue ? .info : .good
+        self.init(state: feed.state)
+        if feed.state == .fresh, feed.samplesOverdue { self = .info }
+    }
+
+    init(state: HealthFeedState) {
+        switch state {
+        case .fresh: self = .good
         case .syncing, .catchingUp: self = .info
         case .neverSynced: self = .neutral
         case .stale, .unavailable: self = .warning
@@ -195,7 +200,7 @@ struct PersonalHealthView: View {
                         Label("Connect Apple Health", systemImage: "heart.text.square")
                     }.accessibilityIdentifier("personal.health.connect")
                     Text(
-                        "Pulse asks to read workouts with their calories, heart rate and distance, plus resting heart rate, heart rate variability and Cardio Fitness. It does not read routes or location, and never writes to Apple Health."
+                        "Pulse asks to read workouts with their calories, heart rate and distance; sleep and its stages; recovery, daily activity, walking, body and daylight measurements. It does not read routes, location, ECG, reproductive health, medication or symptoms, and never writes to Apple Health."
                     )
                     .font(.footnote).foregroundStyle(PulseTheme.muted)
                 }
@@ -203,7 +208,10 @@ struct PersonalHealthView: View {
                     Text(message).foregroundStyle(PulseTheme.danger)
                 }
             }
-            Section("Metrics") {
+            if model.healthConnected, model.healthNeedsAccess {
+                Section { HealthAccessPrompt(model: model) }
+            }
+            Section("Workouts and recovery") {
                 ForEach(model.health, id: \.spec.family) { feed in
                     NavigationLink {
                         PersonalHealthFeedDetail(model: model, feed: feed)
@@ -212,6 +220,22 @@ struct PersonalHealthView: View {
                             feed: feed, now: model.journal?.now() ?? Date(),
                             zone: model.journal?.zone() ?? .current)
                     }.accessibilityIdentifier("personal.health.feed." + feed.spec.family.rawValue)
+                }
+            }
+            if let board = model.board, model.healthConnected {
+                Section {
+                    ForEach(board.groups, id: \.group) { status in
+                        MetricGroupRow(status: status, now: model.journal?.now() ?? Date())
+                            .accessibilityIdentifier(
+                                "personal.health.group." + status.group.rawValue)
+                    }
+                } header: {
+                    Text("Daily metrics and sleep")
+                } footer: {
+                    Text(
+                        "The last \(HealthMetricEngine.recentDays) days are read on every sync and two years once a week. A metric without data stays hidden in Trends."
+                    )
+                    .foregroundStyle(PulseTheme.muted)
                 }
             }
             Section("This app") {

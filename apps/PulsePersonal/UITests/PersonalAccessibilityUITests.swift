@@ -26,9 +26,11 @@ final class PersonalAccessibilityUITests: XCTestCase {
     }
 
     private func open(_ element: XCUIElement, until arrived: XCUIElement? = nil) {
-        for _ in 0..<14 where !(element.exists && element.isHittable) {
-            app.swipeUp(velocity: .slow)
-        }
+        // At the largest text a favorite card is taller than half the screen: find the row, then let
+        // the tap scroll it into view.
+        // Down the list first, then back up past where the search started.
+        for _ in 0..<14 where !element.exists { app.swipeUp(velocity: .slow) }
+        for _ in 0..<30 where !element.exists { app.swipeDown(velocity: .slow) }
         XCTAssertTrue(element.waitForExistence(timeout: 10))
         RunLoop.current.run(until: Date().addingTimeInterval(1.2))
         element.tap()
@@ -44,13 +46,17 @@ final class PersonalAccessibilityUITests: XCTestCase {
     }
 
     private func audit(_ screen: String, _ found: inout [String]) throws {
-        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        // Sheets and pushes finish animating before colors are measured.
+        RunLoop.current.run(until: Date().addingTimeInterval(2))
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = screen; shot.lifetime = .keepAlways
         add(shot)
         var issues: [String] = []
+        // iOS also softens content for about 40 points below the top bar, so a section title there is
+        // measured through the fade.
         let top =
-            app.navigationBars.firstMatch.exists ? app.navigationBars.firstMatch.frame.maxY : 0
+            (app.navigationBars.firstMatch.exists ? app.navigationBars.firstMatch.frame.maxY : 0)
+            + 40
         let tabs = app.tabBars.firstMatch
         // iOS fades content for about 60 points above its floating bar.
         let bottom = (tabs.exists && tabs.isHittable ? tabs.frame.minY : app.frame.maxY - 90) - 60
@@ -100,9 +106,13 @@ final class PersonalAccessibilityUITests: XCTestCase {
         app.tabBars.buttons["Trends"].tap()
         XCTAssertTrue(item("personal.trends.status").waitForExistence(timeout: 10))
         try audit("\(tag)-trends", &found)
+        // Favorites in screen order, so each one is found by scrolling down the list.
+        open(item("personal.favorite.sleep.asleep"), until: app.navigationBars["Time asleep"])
+        try audit("\(tag)-sleep-detail", &found)
+        back()
         open(
-            item("personal.trends.restingHeartRate"),
-            until: app.navigationBars["Resting heart rate"])
+            item("personal.favorite.heart.resting"), until: app.navigationBars["Resting heart rate"]
+        )
         try audit("\(tag)-recovery-detail", &found)
         back()
         open(item("personal.trends.training"), until: app.navigationBars["Training volume"])

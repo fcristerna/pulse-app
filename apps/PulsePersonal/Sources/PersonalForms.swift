@@ -157,6 +157,9 @@ struct PersonalForm: View {
                 case .morning: morning
                 }
             }
+            // The app's paper and its darker gray keep section headers readable, as on every other screen.
+            .scrollContentBackground(.hidden)
+            .background(PulseTheme.paper)
             .safeAreaInset(edge: .bottom) {
                 Text(editorZone.identifier).font(.footnote).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity).padding(.vertical, 7).background(.bar)
@@ -228,18 +231,24 @@ struct PersonalForm: View {
     @ViewBuilder private var workout: some View {
         if let imported {
             importedSession(imported)
+            // The review decision comes before the heart rate detail.
             if !matches.isEmpty { possibleMatches(imported) }
+            WorkoutHeartSection(journal: journal, entry: imported)
         } else {
             manualSession
             if let facts, !facts.apps.isEmpty {
-                Section("Measured by") { WorkoutFactRows(facts: facts) }
+                Section {
+                    WorkoutFactRows(facts: facts)
+                } header: {
+                    FormHeader("Measured by")
+                }
             }
         }
         exerciseSection
     }
 
     @ViewBuilder private func importedSession(_ entry: WorkoutHistoryEntry) -> some View {
-        Section("From Apple Health") {
+        Section {
             LabeledContent("Activity", value: activityName(entry.revision.activity))
             if let span = PersonalJournal.span(entry) {
                 LabeledContent("Started", value: local(span.start))
@@ -263,6 +272,8 @@ struct PersonalForm: View {
                     Text(option.rawValue.capitalized).tag(Optional(option))
                 }
             }.accessibilityIdentifier("personal.feeling")
+        } header: {
+            FormHeader("From Apple Health")
         }
     }
 
@@ -317,11 +328,11 @@ struct PersonalForm: View {
                 }
             }
         } header: {
-            Text("Possible match")
+            FormHeader("Possible match")
         } footer: {
             Text(
                 "Combined workouts count once. You can undo this in Review workouts. Leave these alone if they were separate workouts."
-            )
+            ).foregroundStyle(PulseTheme.muted)
         }
     }
 
@@ -387,7 +398,7 @@ struct PersonalForm: View {
     }
 
     @ViewBuilder private var manualSession: some View {
-        Section("Session") {
+        Section {
             Picker("Activity", selection: $activity) {
                 ForEach(
                     [
@@ -411,11 +422,13 @@ struct PersonalForm: View {
                     .keyboardType(.numberPad).accessibilityLabel("Minutes").accessibilityIdentifier(
                         "personal.duration")
             }
+        } header: {
+            FormHeader("Session")
         }
     }
 
     @ViewBuilder private var exerciseSection: some View {
-        Section("Exercises") {
+        Section {
             ForEach($exercises) { $exercise in
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
@@ -462,11 +475,13 @@ struct PersonalForm: View {
                 }.disabled((custom ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 Button("Cancel custom exercise") { custom = nil }
             }
+        } header: {
+            FormHeader("Exercises")
         }
     }
 
     @ViewBuilder private var measurement: some View {
-        Section("Measurement") {
+        Section {
             TextField("Weight", text: $weight).keyboardType(.decimalPad).accessibilityIdentifier(
                 "personal.weight")
             Picker("Unit", selection: $unit) {
@@ -474,18 +489,22 @@ struct PersonalForm: View {
                 Text("Pounds").tag(BodyWeightUnit.lb)
             }.pickerStyle(.segmented)
             DatePicker("Measured", selection: $instant, in: ...journal.now())
+        } header: {
+            FormHeader("Measurement")
         }
     }
 
     @ViewBuilder private var morning: some View {
-        Section("Morning energy") {
+        Section {
             Text(morningDay).font(.subheadline)
             Picker("Energy", selection: $energy) {
                 ForEach(1...5, id: \.self) { rating in Text(String(rating)).tag(Optional(rating)) }
             }.pickerStyle(.segmented).accessibilityIdentifier("personal.energy")
             Text("1 is lowest. 5 is highest.").foregroundStyle(.secondary).font(.footnote)
+        } header: {
+            FormHeader("Morning energy")
         }
-        Section("Sleep estimates") {
+        Section {
             Toggle("Include bedtime", isOn: $includeBed).accessibilityIdentifier(
                 "personal.includeBed")
             if includeBed {
@@ -500,6 +519,8 @@ struct PersonalForm: View {
                     "Estimated wake time", selection: $wake,
                     in: ...upperBound(retaining: storedMorning?.estimatedWakeTime))
             }
+        } header: {
+            FormHeader("Sleep estimates")
         }
     }
 
@@ -641,4 +662,11 @@ struct PersonalForm: View {
             onSave()
         } catch { self.error = personalMessage(error) }
     }
+}
+
+/// A form section title in the app's text gray, which keeps contrast on the paper background.
+private struct FormHeader: View {
+    let title: String
+    init(_ title: String) { self.title = title }
+    var body: some View { Text(title).foregroundStyle(PulseTheme.muted) }
 }

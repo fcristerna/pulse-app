@@ -18,13 +18,28 @@ final class PersonalJourneyUITests: XCTestCase {
     }
 
     private func tap(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        // Lists build rows as they scroll into view.
+        if !element.waitForExistence(timeout: 5) {
+            for _ in 0..<5 where !element.exists { app.swipeUp() }
+        }
         XCTAssertTrue(element.waitForExistence(timeout: 8), file: file, line: line)
-        for _ in 0..<4 where !element.isHittable { app.swipeUp() }
+        if !element.isHittable {
+            for _ in 0..<4 where !element.isHittable { app.swipeUp() }
+            for _ in 0..<5 where !element.isHittable { app.swipeDown() }
+        }
         XCTAssertTrue(element.isHittable, file: file, line: line)
         element.tap()
     }
 
     private func tab(_ title: String) { tap(app.tabBars.buttons[title]) }
+
+    /// Today's summary sits above the entries: scroll down to a text, then back to the top.
+    private func assertShown(_ text: String, file: StaticString = #filePath, line: UInt = #line) {
+        let element = app.staticTexts[text]
+        for _ in 0..<4 where !element.exists { app.swipeUp() }
+        XCTAssertTrue(element.exists, file: file, line: line)
+        for _ in 0..<3 { app.swipeDown() }
+    }
 
     private func capture(_ name: String, from application: XCUIApplication? = nil) {
         let attachment = XCTAttachment(screenshot: (application ?? app).screenshot())
@@ -95,7 +110,7 @@ final class PersonalJourneyUITests: XCTestCase {
         launch(sunday)
         XCTAssertEqual(item("personal.day").label, "2026-11-22")
         XCTAssertEqual(item("personal.zone").label, "America/Mazatlan")
-        XCTAssertTrue(app.staticTexts["No entries today."].exists)
+        assertShown("No entries today.")
         capture("personal-empty-sunday")
         tab("History")
         XCTAssertTrue(app.staticTexts["No workouts yet."].exists)
@@ -117,7 +132,7 @@ final class PersonalJourneyUITests: XCTestCase {
         app.terminate()
         launch(monday)
         XCTAssertEqual(item("personal.day").label, "2026-11-23")
-        XCTAssertTrue(app.staticTexts["No entries today."].exists)
+        assertShown("No entries today.")
         tap(item("personal.addWeight"))
         let weight = app.textFields["personal.weight"]
         tap(weight)

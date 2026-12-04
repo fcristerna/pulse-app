@@ -18,6 +18,8 @@ final class PersonalJournal {
     let classes: PersonalClassStore
     /// Reader anchors and the sync run log. Health evidence itself lives in the workout store.
     let healthSync: HealthSyncStateStore
+    /// Daily Health metrics, sleep nights and workout heart rate. A cache rebuilt from Apple Health.
+    let metrics: HealthMetricStore
     private let weight: BodyWeightStore
     private let diary: SleepEnergyStore
 
@@ -39,6 +41,8 @@ final class PersonalJournal {
                 file: directory.appendingPathComponent("classes.sqlite"))
             healthSync = try HealthSyncStateStore(
                 file: directory.appendingPathComponent("health-sync.sqlite"))
+            metrics = try HealthMetricStore(
+                file: directory.appendingPathComponent("metrics.sqlite"))
             weight = try BodyWeightStore(file: directory.appendingPathComponent("weight.sqlite"))
             diary = try SleepEnergyStore(file: directory.appendingPathComponent("morning.sqlite"))
         } catch {
@@ -75,7 +79,7 @@ final class PersonalJournal {
         for name in [
             "workouts.sqlite", "weight.sqlite", "morning.sqlite", "availability.sqlite",
             "classes.sqlite",
-            "health-sync.sqlite",
+            "health-sync.sqlite", "metrics.sqlite",
         ] {
             for suffix in ["", "-journal", "-shm", "-wal"] {
                 let path = directory.appendingPathComponent(name + suffix).path
@@ -187,6 +191,11 @@ final class PersonalJournal {
     @MainActor
     func healthSyncEngine(source: any HealthChangeSource) -> HealthSyncEngine {
         HealthSyncEngine(store: training, state: healthSync, source: source, now: now)
+    }
+
+    @MainActor
+    func metricEngine(source: any HealthMetricSource) -> HealthMetricEngine {
+        HealthMetricEngine(store: metrics, source: source, now: now, zone: zone)
     }
 
     /// Foundation can retain the tzdb spelling for UTC even when its list of named zones omits that alias.

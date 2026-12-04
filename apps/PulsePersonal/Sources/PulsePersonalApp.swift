@@ -48,6 +48,12 @@ final class PersonalModel: ObservableObject {
     @Published var healthConnected = false
     @Published var healthMessage: String?
     @Published var trends: TrendsDashboard?
+    /// Every Health metric as daily values. Rebuilt after a sync and when the day changes.
+    @Published var board: MetricBoard?
+    /// Apple Health has types the owner has not answered yet, such as the metrics added in 0.5.0.
+    @Published var healthNeedsAccess = false
+    @Published var favorites: [String] = PersonalModel.storedFavorites()
+    private var metricEngine: HealthMetricEngine?
     private(set) var healthSourceLabel = "Apple Health"
     private(set) var healthNamespace = HealthKitChangeSource.liveNamespace
     private var healthSource: (any HealthChangeSource)?
@@ -101,6 +107,11 @@ final class PersonalModel: ObservableObject {
             healthOlderCount = try journal.olderHealthReviewCount()
             healthDuplicates = try journal.healthDuplicates()
             trends = try journal.trends(namespace: healthNamespace)
+            if board == nil || board?.today != journal.day(journal.now())
+                || board?.timeZone != PersonalJournal.storedZoneID(journal.zone())
+            {
+                reloadBoard()
+            }
             let now = journal.now()
             var calendar = Calendar(identifier: .gregorian)
             calendar.timeZone = journal.zone()
@@ -125,13 +136,49 @@ final class PersonalModel: ObservableObject {
         } catch { self.error = personalMessage(error) }
     }
 
+    private func reloadBoard() {
+        guard let journal, metricEngine != nil else { return }
+        do { board = try journal.metricBoard(namespace: healthNamespace) } catch {
+            self.error = personalMessage(error)
+        }
+    }
+
+    static let favoritesKey = "personal.metrics.favorites"
+    static let defaultFavorites = [
+        "sleep.asleep", "heart.resting", "heart.variability", "day.steps",
+    ]
+
+    static func storedFavorites() -> [String] {
+        let known = Set(HealthMetricCatalog.all.map(\.id))
+        return (UserDefaults.standard.stringArray(forKey: favoritesKey) ?? defaultFavorites).filter(
+            known.contains)
+    }
+
+    func isFavorite(_ id: String) -> Bool { favorites.contains(id) }
+
+    func toggleFavorite(_ id: String) {
+        if let index = favorites.firstIndex(of: id) {
+            favorites.remove(at: index)
+        } else {
+            favorites.append(id)
+        }
+        UserDefaults.standard.set(favorites, forKey: Self.favoritesKey)
+    }
+
+    func moveFavorites(from offsets: IndexSet, to destination: Int) {
+        favorites.move(fromOffsets: offsets, toOffset: destination)
+        UserDefaults.standard.set(favorites, forKey: Self.favoritesKey)
+    }
+
     /// Chooses the Health reader once. Simulator journeys can use the generated reader; every other
     /// build reads Apple Health after the owner connects it.
     private func prepareHealth(_ journal: PersonalJournal) {
         guard healthEngine == nil else { return }
         var source: (any HealthChangeSource)?
+        var metrics: (any HealthMetricSource)?
         #if DEBUG && targetEnvironment(simulator)
             if ProcessInfo.processInfo.environment["PULSE_PERSONAL_HEALTH"] == "synthetic" {
+                metrics = SyntheticMetrics()
                 let seed =
                     (try? SyntheticHealthChanges.sampleHistory(
                         endingAt: journal.now(), zone: journal.zone())) ?? []
@@ -151,10 +198,12 @@ final class PersonalModel: ObservableObject {
         #endif
         if source == nil, HealthKitChangeSource.isAvailable {
             source = HealthKitChangeSource()
+            metrics = HealthKitMetricSource()
             healthConnected = UserDefaults.standard.bool(forKey: Self.healthConnectedKey)
         }
         healthSource = source
         healthEngine = source.map { journal.healthSyncEngine(source: $0) }
+        metricEngine = metrics.map { journal.metricEngine(source: $0) }
     }
 
     /// Opening Pulse syncs at most once a minute; Sync now always runs.
@@ -162,11 +211,22 @@ final class PersonalModel: ObservableObject {
         guard let healthEngine, healthConnected, !healthSyncing else { return }
         if !force, let lastHealthSync, Date().timeIntervalSince(lastHealthSync) < 60 { return }
         healthSyncing = true
+        if let reader = healthSource as? HealthKitChangeSource {
+            healthNeedsAccess = await reader.authorizationNeeded()
+        }
         // A long first history takes several runs. Each one is saved, so stopping here loses nothing.
         for _ in 0..<40 {
             let unfinished = await healthEngine.sync(trigger: trigger).filter(\.incomplete)
             if unfinished.isEmpty { break }
             refresh()
+        }
+        // Daily metrics and sleep after workouts, then heart rate for the workouts just read.
+        if let metricEngine, let journal {
+            _ = await metricEngine.sync(trigger: trigger)
+            if let workouts = try? journal.heartWorkouts(namespace: healthNamespace) {
+                _ = await metricEngine.syncWorkoutHeart(workouts)
+            }
+            reloadBoard()
         }
         lastHealthSync = Date()
         healthSyncing = false
@@ -183,6 +243,7 @@ final class PersonalModel: ObservableObject {
         }
         UserDefaults.standard.set(true, forKey: Self.healthConnectedKey)
         healthConnected = true
+        healthNeedsAccess = false
         await syncHealth(.manual, force: true)
     }
 }
@@ -205,10 +266,11 @@ private struct PersonalHome: View {
     @Environment(\.scenePhase) private var phase
     @State private var route: PersonalRoute?
     @State private var lastWeek = false
+    @State private var todayMetric: String?
 
     var body: some View {
         TabView {
-            page("Today") { today }
+            page("Today", metric: $todayMetric) { today }
                 .tabItem { Label("Today", systemImage: "sun.max") }
             page("Trends") { PersonalTrendsView(model: model) }
                 .tabItem { Label("Trends", systemImage: "chart.line.uptrend.xyaxis") }
@@ -249,9 +311,10 @@ private struct PersonalHome: View {
         }
     }
 
-    private func page<Content: View>(_ title: String, @ViewBuilder content: () -> Content)
-        -> some View
-    {
+    private func page<Content: View>(
+        _ title: String, metric: Binding<String?> = .constant(nil),
+        @ViewBuilder content: () -> Content
+    ) -> some View {
         NavigationStack {
             List {
                 if let error = model.error {
@@ -268,6 +331,11 @@ private struct PersonalHome: View {
             .scrollContentBackground(.hidden)
             .background(PulseTheme.paper)
             .navigationTitle(title)
+            .navigationDestination(item: metric) { id in
+                if let detail = HealthMetricCatalog.metric(id) {
+                    MetricDetailView(model: model, metric: detail)
+                }
+            }
         }
     }
 
@@ -282,6 +350,12 @@ private struct PersonalHome: View {
         } header: {
             Text("Pulse Personal")
         }
+        Section {
+            TodaySummaryGrid(model: model) { todayMetric = $0 }
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+        }
+        if model.healthNeedsAccess { Section { HealthAccessPrompt(model: model) } }
         Section("Log today") {
             action("Add workout", "figure.strengthtraining.traditional", "personal.addWorkout") {
                 route = .workout(nil)

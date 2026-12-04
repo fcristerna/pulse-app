@@ -43,6 +43,10 @@ final class PersonalCombineUITests: XCTestCase {
         _ element: XCUIElement, toContain fragment: String, timeout: TimeInterval = 15,
         file: StaticString = #filePath, line: UInt = #line
     ) {
+        // Today's summary pushes Apple Health below the fold.
+        if !element.waitForExistence(timeout: 5) {
+            for _ in 0..<5 where !element.exists { app.swipeUp() }
+        }
         XCTAssertTrue(element.waitForExistence(timeout: timeout), file: file, line: line)
         let deadline = Date().addingTimeInterval(timeout)
         while !text(element).localizedCaseInsensitiveContains(fragment) && Date() < deadline {

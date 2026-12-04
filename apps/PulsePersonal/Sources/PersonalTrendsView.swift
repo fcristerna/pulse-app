@@ -6,9 +6,7 @@ import UIKit
 
 /// Chart colors validated for the Pulse paper and dark surfaces (contrast and color-blindness check, November 29, 2026).
 enum TrendsPalette {
-    static let restingHeartRate = dynamic(light: 0xE34948, dark: 0xE66767)
-    static let heartRateVariability = dynamic(light: 0x6250D6, dark: 0x9085E9)
-    /// Shared by Cardio Fitness and cardio training on purpose: both describe aerobic work.
+    /// The workout group's green: cardio training and workout metrics describe aerobic work.
     static let cardio = dynamic(light: 0x1BAF7A, dark: 0x199E70)
     /// Owner-reported energy is Pulse's own record, so it uses the Pulse ink.
     static let energy = PulseTheme.ink
@@ -54,29 +52,6 @@ private enum TrendText {
 
     // Card sentences add what the large value does not already say.
 
-    static func recoveryCard(_ trend: RecoveryTrend, unit: String, digits: Int, zone: TimeZone)
-        -> String
-    {
-        guard let latest = trend.latest else {
-            return "No readings yet. Apple Health records it while the watch is worn."
-        }
-        guard trend.latestIsRecent else {
-            return
-                "Last reading on \(day(latest.date, zone: zone)). Newer readings appear when the watch is worn."
-        }
-        guard let baseline = trend.baseline, let position = trend.position else {
-            return
-                "Building your usual range: \(trend.baselineDaysAvailable) of \(TrendRules.baselineMinimumDays) days."
-        }
-        let words =
-            switch position {
-            case .below: "Below"
-            case .within: "Within"
-            case .above: "Above"
-            }
-        return "\(words) your usual range of \(range(baseline, digits: digits)) \(unit)."
-    }
-
     static func trainingCard(_ week: TrainingWeek?, plan: PlanProgress) -> String {
         var parts: [String] = []
         if let week {
@@ -107,46 +82,6 @@ private enum TrendText {
         return text + "."
     }
 
-    static func fitnessCard(_ trend: FitnessTrend, zone: TimeZone) -> String {
-        guard let latest = trend.latest else {
-            return "No estimates in the last year. Apple Health needs outdoor walks, runs or hikes."
-        }
-        var text = day(latest.date, zone: zone)
-        if let previous = trend.previous {
-            text +=
-                " · previous \(number(previous.value, digits: 1)) on \(day(previous.date, zone: zone))"
-        }
-        return text
-    }
-
-    static func range(_ baseline: TrendBaseline, digits: Int) -> String {
-        number(baseline.low, digits: digits) + "–" + number(baseline.high, digits: digits)
-    }
-
-    static func recovery(_ trend: RecoveryTrend, unit: String, digits: Int, zone: TimeZone)
-        -> String
-    {
-        guard let latest = trend.latest else {
-            return "No readings yet. Apple Health records it while the watch is worn."
-        }
-        let value = number(latest.value, digits: digits) + " " + unit
-        guard trend.latestIsRecent else {
-            return
-                "Latest reading: \(value) on \(day(latest.date, zone: zone)). Newer readings appear when the watch is worn."
-        }
-        guard let baseline = trend.baseline, let position = trend.position else {
-            return
-                "\(value). Building your usual range: \(trend.baselineDaysAvailable) of \(TrendRules.baselineMinimumDays) days."
-        }
-        let words =
-            switch position {
-            case .below: "below"
-            case .within: "within"
-            case .above: "above"
-            }
-        return "\(value), \(words) your usual range of \(range(baseline, digits: digits)) \(unit)."
-    }
-
     static func training(_ week: TrainingWeek?, plan: PlanProgress) -> String {
         guard let week else { return "No training data yet." }
         var text =
@@ -175,17 +110,6 @@ private enum TrendText {
         return text + "."
     }
 
-    static func fitness(_ trend: FitnessTrend, zone: TimeZone) -> String {
-        guard let latest = trend.latest else {
-            return "No estimates in the last year. Apple Health needs outdoor walks, runs or hikes."
-        }
-        var text =
-            "Latest \(number(latest.value, digits: 1)) mL/kg/min on \(day(latest.date, zone: zone))"
-        if let previous = trend.previous {
-            text += "; \(number(previous.value, digits: 1)) on \(day(previous.date, zone: zone))"
-        }
-        return text + "."
-    }
 }
 
 // MARK: - Tab
@@ -197,59 +121,123 @@ struct PersonalTrendsView: View {
         if let trends = model.trends {
             let zone = TimeZone(identifier: trends.timeZone) ?? .current
             Section { TrendsStatusRow(model: model, trends: trends) }
-            Section {
-                NavigationLink {
-                    RecoveryDetail(
-                        trend: trends.restingHeartRate, title: "Resting heart rate", unit: "bpm",
-                        digits: 0, color: TrendsPalette.restingHeartRate, zone: zone)
-                } label: {
-                    RecoveryCard(
-                        trend: trends.restingHeartRate, title: "Resting heart rate",
-                        symbol: "heart.fill",
-                        unit: "bpm", digits: 0, color: TrendsPalette.restingHeartRate, zone: zone)
-                }.accessibilityIdentifier("personal.trends.restingHeartRate")
-                NavigationLink {
-                    RecoveryDetail(
-                        trend: trends.heartRateVariability, title: "Heart rate variability",
-                        unit: "ms",
-                        digits: 0, color: TrendsPalette.heartRateVariability, zone: zone)
-                } label: {
-                    RecoveryCard(
-                        trend: trends.heartRateVariability, title: "Heart rate variability",
-                        symbol: "waveform.path.ecg",
-                        unit: "ms", digits: 0, color: TrendsPalette.heartRateVariability, zone: zone
-                    )
-                }.accessibilityIdentifier("personal.trends.hrv")
-            } header: {
-                Text("Recovery")
-            } footer: {
-                Text(
-                    "Your usual range is the middle half of your daily values over the previous four weeks. It describes your own history, not a health assessment."
-                )
-                .foregroundStyle(PulseTheme.muted)
-            }
-            Section("Training") {
-                NavigationLink {
-                    TrainingDetail(weeks: trends.weeks, plan: trends.plan, zone: zone)
-                } label: {
-                    TrainingCard(weeks: trends.weeks, plan: trends.plan, zone: zone)
-                }.accessibilityIdentifier("personal.trends.training")
-            }
-            Section("Energy and fitness") {
-                NavigationLink {
-                    EnergyDetail(trend: trends.energy, zone: zone)
-                } label: {
-                    EnergyCard(trend: trends.energy, zone: zone)
-                }.accessibilityIdentifier("personal.trends.energy")
-                NavigationLink {
-                    FitnessDetail(trend: trends.fitness, zone: zone)
-                } label: {
-                    FitnessCard(trend: trends.fitness, zone: zone)
-                }.accessibilityIdentifier("personal.trends.fitness")
+            if model.healthNeedsAccess { Section { HealthAccessPrompt(model: model) } }
+            if let board = model.board {
+                let favorites = model.favorites.compactMap(HealthMetricCatalog.metric).filter {
+                    board.hasData($0.id)
+                }
+                if !favorites.isEmpty {
+                    Section {
+                        ForEach(favorites) { metric in
+                            NavigationLink {
+                                MetricDetailView(model: model, metric: metric)
+                            } label: {
+                                MetricCard(metric: metric, board: board)
+                            }.accessibilityIdentifier("personal.favorite." + metric.id)
+                        }
+                    } header: {
+                        Text("Favorites")
+                    } footer: {
+                        Text("Tap the star in a metric to add it here or remove it.")
+                            .foregroundStyle(PulseTheme.muted)
+                    }
+                }
+                groupSection(.sleep, board)
+                groupSection(.recovery, board) {
+                    NavigationLink {
+                        EnergyDetail(trend: trends.energy, zone: zone)
+                    } label: {
+                        EnergyCard(trend: trends.energy, zone: zone)
+                    }.accessibilityIdentifier("personal.trends.energy")
+                }
+                groupSection(.workout, board, title: "Training") {
+                    NavigationLink {
+                        TrainingDetail(weeks: trends.weeks, plan: trends.plan, zone: zone)
+                    } label: {
+                        TrainingCard(weeks: trends.weeks, plan: trends.plan, zone: zone)
+                    }.accessibilityIdentifier("personal.trends.training")
+                }
+                ForEach([HealthMetricGroup.day, .movement, .body, .surroundings], id: \.self) {
+                    group in
+                    groupSection(group, board)
+                }
+            } else {
+                Section("Training") {
+                    NavigationLink {
+                        TrainingDetail(weeks: trends.weeks, plan: trends.plan, zone: zone)
+                    } label: {
+                        TrainingCard(weeks: trends.weeks, plan: trends.plan, zone: zone)
+                    }.accessibilityIdentifier("personal.trends.training")
+                }
+                Section("Morning energy") {
+                    NavigationLink {
+                        EnergyDetail(trend: trends.energy, zone: zone)
+                    } label: {
+                        EnergyCard(trend: trends.energy, zone: zone)
+                    }.accessibilityIdentifier("personal.trends.energy")
+                }
             }
         } else {
             Text("Trends appear once Pulse has data.").foregroundStyle(PulseTheme.muted)
         }
+    }
+
+    private func groupSection(
+        _ group: HealthMetricGroup, _ board: MetricBoard, title: String? = nil
+    ) -> some View {
+        groupSection(group, board, title: title) { EmptyView() }
+    }
+
+    /// A group with its question, Pulse's own card first when there is one, then every metric with data.
+    @ViewBuilder
+    private func groupSection<Lead: View>(
+        _ group: HealthMetricGroup, _ board: MetricBoard, title: String? = nil,
+        @ViewBuilder lead: () -> Lead
+    ) -> some View {
+        let metrics = board.metrics(in: group)
+        if !metrics.isEmpty || Lead.self != EmptyView.self {
+            Section {
+                lead()
+                ForEach(metrics) { metric in
+                    NavigationLink {
+                        MetricDetailView(model: model, metric: metric)
+                    } label: {
+                        MetricRow(metric: metric, board: board)
+                    }.accessibilityIdentifier("personal.metric." + metric.id)
+                }
+            } header: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title ?? group.title)
+                    Text(group.question).font(.footnote).textCase(nil).foregroundStyle(
+                        PulseTheme.muted)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+}
+
+/// Shown when Apple Health has types the owner has not answered yet, such as the metrics added in 0.5.0.
+struct HealthAccessPrompt: View {
+    @ObservedObject var model: PersonalModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Pulse can read more from Apple Health", systemImage: "heart.text.square").font(
+                .headline)
+            Text(
+                "Sleep stages, daily activity, heart rate, walking, body and daylight. Apple Health asks once for each new type, and you choose what to share."
+            )
+            .font(.subheadline).foregroundStyle(PulseTheme.muted)
+            Button {
+                Task { await model.connectHealth() }
+            } label: {
+                Text("Review access").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .accessibilityIdentifier("personal.health.reviewAccess")
+        }
+        .padding(.vertical, 4)
     }
 }
 
@@ -343,27 +331,6 @@ private struct TrendCard<Preview: View>: View {
     }
 }
 
-private struct RecoveryCard: View {
-    let trend: RecoveryTrend
-    let title: String
-    let symbol: String
-    let unit: String
-    let digits: Int
-    let color: Color
-    let zone: TimeZone
-
-    var body: some View {
-        TrendCard(
-            title: title, symbol: symbol, color: color,
-            summary: TrendText.recoveryCard(trend, unit: unit, digits: digits, zone: zone),
-            value: trend.latest.map { TrendText.number($0.value, digits: digits) }, unit: unit
-        ) {
-            RecoveryChart(trend: trend, color: color, detailed: false, selection: .constant(nil))
-                .frame(height: 72)
-        }
-    }
-}
-
 private struct TrainingCard: View {
     let weeks: [TrainingWeek]
     let plan: PlanProgress
@@ -404,80 +371,7 @@ private struct EnergyCard: View {
     }
 }
 
-private struct FitnessCard: View {
-    let trend: FitnessTrend
-    let zone: TimeZone
-
-    var body: some View {
-        TrendCard(
-            title: "Cardio Fitness", symbol: "lungs.fill", color: TrendsPalette.cardio,
-            summary: TrendText.fitnessCard(trend, zone: zone),
-            value: trend.latest.map { TrendText.number($0.value, digits: 1) }, unit: "mL/kg/min"
-        ) {
-            FitnessChart(trend: trend, detailed: false, selection: .constant(nil)).frame(height: 72)
-        }
-    }
-}
-
 // MARK: - Charts
-
-/// A dynamic value range padded around the data and the usual range, so differences stay visible.
-private func paddedDomain(_ values: [Double], minimumSpan: Double) -> ClosedRange<Double> {
-    guard let low = values.min(), let high = values.max() else { return 0...1 }
-    let span = max(high - low, minimumSpan)
-    let middle = (low + high) / 2
-    return (middle - span * 0.65)...(middle + span * 0.65)
-}
-
-private struct RecoveryChart: View {
-    let trend: RecoveryTrend
-    let color: Color
-    let detailed: Bool
-    @Binding var selection: Date?
-
-    var body: some View {
-        let values =
-            trend.days.map(\.value) + [trend.baseline?.low, trend.baseline?.high].compactMap { $0 }
-        Chart {
-            if let baseline = trend.baseline, let first = trend.days.first?.date,
-                let last = trend.days.last?.date
-            {
-                RectangleMark(
-                    xStart: .value("Start", first.addingTimeInterval(-43_200)),
-                    xEnd: .value("End", last.addingTimeInterval(43_200)),
-                    yStart: .value("Usual low", baseline.low),
-                    yEnd: .value("Usual high", baseline.high)
-                )
-                .foregroundStyle(color.opacity(0.12))
-            }
-            ForEach(trend.days, id: \.day) { day in
-                LineMark(x: .value("Day", day.date), y: .value("Value", day.value))
-                    .foregroundStyle(color)
-                    .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-                if detailed {
-                    PointMark(x: .value("Day", day.date), y: .value("Value", day.value))
-                        .foregroundStyle(color).symbolSize(18)
-                }
-            }
-            if let latest = trend.days.last {
-                PointMark(x: .value("Day", latest.date), y: .value("Value", latest.value))
-                    .foregroundStyle(color).symbolSize(detailed ? 70 : 50)
-            }
-            if detailed, let selection, let day = nearest(trend.days, to: selection) {
-                RuleMark(x: .value("Selected", day.date)).foregroundStyle(.secondary.opacity(0.5))
-                PointMark(x: .value("Day", day.date), y: .value("Value", day.value))
-                    .foregroundStyle(color).symbolSize(70)
-                    .annotation(position: .top, overflowResolution: .init(x: .fit, y: .disabled)) {
-                        SelectionLabel(
-                            value: TrendText.number(day.value, digits: 0), date: day.date)
-                    }
-            }
-        }
-        .chartYScale(domain: paddedDomain(values, minimumSpan: 6))
-        .modifier(TrendAxes(detailed: detailed))
-        .modifier(Scrubbing(detailed: detailed, selection: $selection))
-    }
-}
 
 private struct TrainingChart: View {
     let weeks: [TrainingWeek]
@@ -619,68 +513,20 @@ private struct EnergyChart: View {
                 }
             }
         }
-        .chartXAxis(detailed ? .automatic : .hidden)
-        .modifier(Scrubbing(detailed: detailed, selection: $selection))
-    }
-}
-
-private struct FitnessChart: View {
-    let trend: FitnessTrend
-    let detailed: Bool
-    @Binding var selection: Date?
-
-    var body: some View {
-        Chart {
-            ForEach(trend.estimates, id: \.date) { estimate in
-                LineMark(x: .value("Date", estimate.date), y: .value("VO2 max", estimate.value))
-                    .foregroundStyle(TrendsPalette.cardio.opacity(0.4))
-                    .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round))
-                PointMark(x: .value("Date", estimate.date), y: .value("VO2 max", estimate.value))
-                    .foregroundStyle(TrendsPalette.cardio).symbolSize(detailed ? 70 : 50)
-            }
-            if detailed, let selection, let estimate = nearest(trend.estimates, to: selection) {
-                RuleMark(x: .value("Selected", estimate.date)).foregroundStyle(
-                    .secondary.opacity(0.5)
-                )
-                .annotation(position: .top, overflowResolution: .init(x: .fit, y: .disabled)) {
-                    SelectionLabel(
-                        value: TrendText.number(estimate.value, digits: 1), date: estimate.date)
+        .chartXAxis {
+            // A label centered under the start of each week, no vertical gridlines.
+            if detailed {
+                AxisMarks(values: .stride(by: .weekOfYear)) {
+                    AxisValueLabel(format: .dateTime.day().month(.abbreviated), anchor: .top)
                 }
             }
         }
-        .chartYScale(domain: paddedDomain(trend.estimates.map(\.value), minimumSpan: 4))
-        .modifier(TrendAxes(detailed: detailed))
         .modifier(Scrubbing(detailed: detailed, selection: $selection))
     }
 }
 
 private func nearest(_ days: [TrendDay], to date: Date) -> TrendDay? {
     days.min { abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date)) }
-}
-
-/// Previews hide axes; details use a trailing value axis with few hairline gridlines.
-private struct TrendAxes: ViewModifier {
-    let detailed: Bool
-
-    func body(content: Content) -> some View {
-        if detailed {
-            content
-                .chartYAxis {
-                    AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) {
-                        AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(
-                            PulseTheme.rule)
-                        AxisValueLabel()
-                    }
-                }
-                .chartXAxis {
-                    AxisMarks(values: .automatic(desiredCount: 4)) {
-                        AxisValueLabel(format: .dateTime.month(.abbreviated).day())
-                    }
-                }
-        } else {
-            content.chartXAxis(.hidden).chartYAxis(.hidden)
-        }
-    }
 }
 
 private struct CategoryScrubbing: ViewModifier {
@@ -757,44 +603,6 @@ private struct TrendDetail<ChartContent: View, Legend: View, Rows: View>: View {
     }
 }
 
-private struct RecoveryDetail: View {
-    let trend: RecoveryTrend
-    let title: String
-    let unit: String
-    let digits: Int
-    let color: Color
-    let zone: TimeZone
-    @State private var selection: Date?
-
-    var body: some View {
-        TrendDetail(
-            title: title,
-            summary: TrendText.recovery(trend, unit: unit, digits: digits, zone: zone),
-            explanation:
-                "Each point is the average of that day’s readings in your time zone. The shaded band is your usual range: the middle half of your daily values over the 28 days before the latest reading. It needs at least \(TrendRules.baselineMinimumDays) days. A reading older than \(TrendRules.latestMaximumAgeDays) days is shown but not compared.",
-            descriptor: TrendDescriptor(
-                title: title,
-                summary: TrendText.recovery(trend, unit: unit, digits: digits, zone: zone),
-                unit: unit, points: trend.days.map { ($0.date, $0.value) })
-        ) {
-            RecoveryChart(trend: trend, color: color, detailed: true, selection: $selection)
-        } legend: {
-            EmptyView()
-        } rows: {
-            if trend.days.isEmpty {
-                Text("No readings in the last four weeks.").foregroundStyle(PulseTheme.muted)
-            }
-            ForEach(trend.days.reversed(), id: \.day) { day in
-                LabeledContent(TrendText.day(day.date, zone: zone)) {
-                    Text(
-                        TrendText.number(day.value, digits: digits) + " " + unit
-                            + (day.samples > 1 ? " · \(day.samples) readings" : ""))
-                }
-            }
-        }
-    }
-}
-
 private struct TrainingDetail: View {
     let weeks: [TrainingWeek]
     let plan: PlanProgress
@@ -858,36 +666,6 @@ private struct EnergyDetail: View {
                 LabeledContent(
                     TrendText.day(day.date, zone: zone),
                     value: TrendText.number(day.value, digits: 0) + " of 5")
-            }
-        }
-    }
-}
-
-private struct FitnessDetail: View {
-    let trend: FitnessTrend
-    let zone: TimeZone
-    @State private var selection: Date?
-
-    var body: some View {
-        TrendDetail(
-            title: "Cardio Fitness", summary: TrendText.fitness(trend, zone: zone),
-            explanation:
-                "Apple Health’s VO₂ max estimates from the last year. Estimates come from qualifying outdoor walks, runs or hikes, so they can be weeks apart.",
-            descriptor: TrendDescriptor(
-                title: "Cardio Fitness", summary: TrendText.fitness(trend, zone: zone),
-                unit: "mL/kg/min", points: trend.estimates.map { ($0.date, $0.value) })
-        ) {
-            FitnessChart(trend: trend, detailed: true, selection: $selection)
-        } legend: {
-            EmptyView()
-        } rows: {
-            if trend.estimates.isEmpty {
-                Text("No estimates in the last year.").foregroundStyle(PulseTheme.muted)
-            }
-            ForEach(trend.estimates.reversed(), id: \.date) { estimate in
-                LabeledContent(
-                    TrendText.day(estimate.date, zone: zone),
-                    value: TrendText.number(estimate.value, digits: 1) + " mL/kg/min")
             }
         }
     }

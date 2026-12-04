@@ -18,7 +18,15 @@ final class PersonalHealthUITests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
     }
 
+    /// Lists build rows as they scroll into view; Today's summary pushes Apple Health below the fold.
+    private func find(_ element: XCUIElement) {
+        if !element.waitForExistence(timeout: 5) {
+            for _ in 0..<5 where !element.exists { app.swipeUp() }
+        }
+    }
+
     private func tap(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        find(element)
         XCTAssertTrue(element.waitForExistence(timeout: 10), file: file, line: line)
         if !element.isHittable {
             for _ in 0..<4 where !element.isHittable { app.swipeUp() }
@@ -38,6 +46,7 @@ final class PersonalHealthUITests: XCTestCase {
         _ element: XCUIElement, toContain fragment: String, timeout: TimeInterval = 15,
         file: StaticString = #filePath, line: UInt = #line
     ) {
+        find(element)
         XCTAssertTrue(element.waitForExistence(timeout: timeout), file: file, line: line)
         let deadline = Date().addingTimeInterval(timeout)
         while !text(element).localizedCaseInsensitiveContains(fragment) && Date() < deadline {
@@ -120,6 +129,16 @@ final class PersonalHealthUITests: XCTestCase {
             waitFor(item("personal.health.feed." + family), toContain: "up to date")
         }
         capture("health-data-health")
+        // Daily metrics and sleep report each group with how many metrics have data.
+        let sleepGroup = item("personal.health.group.sleep")
+        for _ in 0..<6 where !(sleepGroup.exists && sleepGroup.isHittable) { app.swipeUp() }
+        waitFor(sleepGroup, toContain: "Up to date")
+        waitFor(sleepGroup, toContain: "metrics with data")
+        capture("health-metric-groups")
+        for _ in 0..<6
+        where
+            !(item("personal.health.syncNow").exists && item("personal.health.syncNow").isHittable)
+        { app.swipeDown() }
         tap(item("personal.health.syncNow"))
         waitFor(item("personal.health.feed.restingHeartRate"), toContain: "up to date")
         tap(item("personal.health.feed.restingHeartRate"))
